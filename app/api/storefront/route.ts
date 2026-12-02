@@ -41,7 +41,7 @@ async function getStorefront() {
       price: Number.isFinite(basePrice) && basePrice > 0 ? Math.round(basePrice * sizeMl) : 0,
       discount_percent: Math.round(discount * discountFactor[sizeMl] * 100) / 100,
       stock: Math.floor(Number(product.stock || 0) / sizeMl),
-      is_active: true
+      is_active: Number.isFinite(basePrice) && basePrice > 0
     }));
     return {
       ...product,
