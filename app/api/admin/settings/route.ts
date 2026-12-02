@@ -4,24 +4,42 @@ import { createClient } from "@supabase/supabase-js";
 
 export async function PUT(request: Request) {
   if (!await isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await request.json();
+
+  let body: { base_price_per_ml?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "درخواست تنظیم قیمت معتبر نیست." }, { status: 400 });
+  }
+
   const basePrice = Number(body.base_price_per_ml);
   if (!Number.isFinite(basePrice) || basePrice <= 0 || basePrice > 1000000000) {
     return NextResponse.json({ error: "قیمت پایه هر میلی‌لیتر باید عددی بزرگ‌تر از صفر باشد." }, { status: 400 });
   }
-  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
-  const { data: settings, error: lookupError } = await supabase.from("store_settings").select("id").limit(1).maybeSingle();
-  if (lookupError || !settings) return NextResponse.json({ error: "تنظیمات فروشگاه پیدا نشد." }, { status: 404 });
-  const { error } = await supabase.from("store_settings").update({
-    base_price_per_ml: basePrice,
-    hero_title: body.hero_title,
-    hero_text: body.hero_text,
-    address: body.address || null,
-    card_number: body.card_number,
-    support_phone: body.support_phone,
-    social_links: body.social_links || [],
-    updated_at: new Date().toISOString()
-  }).eq("id", settings.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return NextResponse.json({ error: "اتصال امن پایگاه داده در سرور پیکربندی نشده است." }, { status: 503 });
+  }
+
+  const supabase = createClient(url, serviceKey);
+  const { data: settings, error: lookupError } = await supabase
+    .from("store_settings")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+
+  if (lookupError || !settings) {
+    return NextResponse.json({ error: "تنظیمات فروشگاه پیدا نشد." }, { status: 404 });
+  }
+
+  // Update only the new global price field. Preserve every unrelated store setting.
+  const { error } = await supabase
+    .from("store_settings")
+    .update({ base_price_per_ml: basePrice, updated_at: new Date().toISOString() })
+    .eq("id", settings.id);
+
+  if (error) return NextResponse.json({ error: "ذخیره قیمت پایه ناموفق بود." }, { status: 500 });
   return NextResponse.json({ ok: true, base_price_per_ml: basePrice });
 }
