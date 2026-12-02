@@ -978,7 +978,9 @@ async function updateOrder(id: string, status: string) {
                           </select>
                         </label>
                         {(specialPricing[order.id]||"ml")==="ml"&&<label>حجم برای مشتری (میل)
-                          <input type="number" min="1" max={Math.max(1,Number((data.products||[]).find((p:any)=>p.id===specialProducts[order.id])?.full_size_ml)||100)} step="1" value={specialAmounts[order.id]||"10"} onChange={e=>setSpecialAmounts(v=>({...v,[order.id]:e.target.value}))}/>
+                          <select value={specialAmounts[order.id]||"10"} onChange={e=>setSpecialAmounts(v=>({...v,[order.id]:e.target.value}))}>
+                            {[10,20,30,40,50].map(size=><option key={size} value={size}>{size} میل</option>)}
+                          </select>
                         </label>}
                       </div>
                       {specialProducts[order.id]&&(()=>{const p=(data.products||[]).find((x:any)=>x.id===specialProducts[order.id]);if(!p)return null;const full=Number(p.full_size_ml)||100;const ml=Number(specialAmounts[order.id]||10);const per=Number(p.price_per_ml)||Number(p.price)/full;const total=(specialPricing[order.id]||"ml")==="full"?Number(p.price)*(1-Number(p.discount_percent||0)/100):per*(1-Number(p.per_ml_discount_percent||0)/100)*ml;return <div className="admin-cart-preview">حجم بطری: {full} میل · مبلغ تقریبی: <strong>{faPrice(Math.round(total))} تومان</strong></div>})()}
