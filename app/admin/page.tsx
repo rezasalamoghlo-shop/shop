@@ -354,11 +354,8 @@ export default function Admin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data.settings),
       });
-      setMessage(
-        response.ok
-          ? "تنظیمات با موفقیت ذخیره شد."
-          : "خطا در ذخیره تنظیمات"
-      );
+      const result = await response.json().catch(() => null);
+      setMessage(response.ok ? "تنظیمات با موفقیت ذخیره شد." : (result?.error || "خطا در ذخیره تنظیمات"));
       if (response.ok) await load();
     } finally {
       setAction("");
