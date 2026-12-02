@@ -33,17 +33,10 @@ export default function Admin() {
   const [form, setForm] = useState<any>({
     name: "",
     description: "",
-    price: "",
     stock: "0",
     discount_percent: "0",
     full_size_ml: "100",
-    full_size_active: true,
-    price_per_ml: "",
-    per_ml_discount_percent: "0",
-    discount_start: "",
-    discount_end: "",
     category_ids: [],
-    sizes: [],
   });
   const [image, setImage] = useState<File | null>(null);
   const [imageInputKey, setImageInputKey] = useState(0);
@@ -208,126 +201,49 @@ export default function Admin() {
 
   async function saveProduct(method: "POST" | "PUT") {
     if (action) return;
-
-    const required = [
-      ["name", "نام عطر"],
-      ["description", "توضیحات"],
-      ["stock", "موجودی کلی بر اساس میل"],
-      ["price_per_ml", "قیمت هر میل"],
-    ];
-    const missing = required.find(
-      ([key]) => !String(form[key] ?? "").trim()
-    );
-
-    if (missing) {
-      setMessage("لطفاً فیلد «" + missing[1] + "» را کامل کنید.");
-      return;
-    }
-    const fullMl = priceNumber(form.full_size_ml) || 100;
-    const perMl = priceNumber(form.price_per_ml);
-    const fullPrice = perMl * fullMl;
-    if (fullMl <= 0 || perMl <= 0 || fullPrice <= 0) { setMessage("حجم بطری و قیمت هر میل باید بیشتر از صفر باشند."); return; }
-    for (const z of form.sizes || []) {
-      const size = priceNumber(z.size_ml);
-      if (![10, 20, 30, 40, 50].includes(size) || size >= fullMl || Number(z.discount_percent) < 0 || Number(z.discount_percent) > 100) {
-        setMessage("اندازه‌های قابل فروش یا درصد تخفیف معتبر نیستند.");
-        return;
-      }
-    }
-    if (priceNumber(form.stock) < 0) {
-      setMessage("موجودی نمی‌تواند منفی باشد.");
-      return;
-    }
-    if (Number(form.discount_percent) < 0 || Number(form.discount_percent) > 100) {
-      setMessage("درصد تخفیف ادکلن کامل باید بین صفر تا صد باشد.");
-      return;
-    }
-    if (!form.id && !image) {
-      setMessage("تصویر محصول اجباری است.");
-      return;
-    }
-
+    const required = [["name", "نام عطر"], ["description", "توضیحات"], ["stock", "موجودی کل بر اساس میل"]];
+    const missing = required.find(([key]) => !String(form[key] ?? "").trim());
+    if (missing) { setMessage("لطفاً فیلد «" + missing[1] + "» را کامل کنید."); return; }
+    const stock = priceNumber(form.stock);
+    const discount = priceNumber(form.discount_percent);
+    if (!Number.isFinite(stock) || stock < 0) { setMessage("موجودی نمی‌تواند منفی باشد."); return; }
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) { setMessage("درصد تخفیف باید بین صفر تا صد باشد."); return; }
+    if (!form.id && !image) { setMessage("تصویر محصول اجباری است."); return; }
     setAction(method === "POST" ? "product-create" : "product-edit");
     setMessage("");
-
     try {
       const body = new FormData();
-      const fullMl = priceNumber(form.full_size_ml) || 100;
-      const totalMl = priceNumber(form.stock);
-      const perMl = priceNumber(form.price_per_ml);
-      const fullPrice = perMl * fullMl;
-      const values = { ...form, price: String(fullPrice), per_ml_discount_percent: "0", discount_start: "", discount_end: "" };
-      Object.entries(values).forEach(([key, value]) => {
-        // Category and size choices are serialized exactly once below.
-        if (key === "category_ids" || key === "sizes") return;
-        body.append(
-          key,
-          ["price","full_size_ml","price_per_ml","stock","discount_percent","per_ml_discount_percent"].includes(key) ? String(priceNumber(value)) : String(value ?? "")
-        );
-      });
+      body.append("name", String(form.name).trim());
+      body.append("description", String(form.description).trim());
+      body.append("stock", String(stock));
+      body.append("discount_percent", String(discount));
+      body.append("full_size_ml", "100");
       if (form.id) body.append("id", form.id);
       if (image) { const cropped = await cropImageFile(image, cropZoom, cropX, cropY); body.append("image", cropped, cropped.name); }
       body.append("category_ids", JSON.stringify(form.category_ids || []));
-      const savedSizes = (form.sizes || []).map((z:any) => {
-        const size = priceNumber(z.size_ml);
-        return { size_ml: size, price: perMl * size, discount_percent: Number(z.discount_percent) || 0, stock: Math.floor(totalMl / Math.max(1, size)), is_active: true };
-      });
-      savedSizes.push({ size_ml: fullMl, price: fullPrice, discount_percent: Number(form.discount_percent) || 0, stock: Math.floor(totalMl / Math.max(1, fullMl)), is_active: form.full_size_active !== false });
-      body.append("sizes_json", JSON.stringify(savedSizes));
-
-      const response = await fetch("/api/admin/products", {
-        method,
-        body,
-      });
+      const response = await fetch("/api/admin/products", { method, body });
       const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        setMessage("نشست مدیریت معتبر نیست؛ دوباره وارد پنل شوید.");
-        window.location.href = "/admin/login";
-        return;
-      }
-      if (!response.ok) {
-        setMessage(result?.error || "ذخیره محصول ناموفق بود. ورودی‌ها و تصویر را بررسی کنید.");
-        return;
-      }
-
-      setMessage(
-        method === "POST"
-          ? "محصول با موفقیت ایجاد شد."
-          : "محصول با موفقیت ویرایش شد."
-      );
-      setForm({
-        name: "",
-        description: "",
-        price: "",
-        stock: "0",
-        discount_percent: "0",
-        full_size_ml: "100",
-        full_size_active: true,
-        price_per_ml: "",
-        per_ml_discount_percent: "0",
-        discount_start: "",
-        discount_end: "",
-        category_ids: [],
-        sizes: [],
-      });
-      setImage(null);
-      setImageInputKey((key) => key + 1);
+      if (response.status === 401) { setMessage("نشست مدیریت معتبر نیست؛ دوباره وارد پنل شوید."); window.location.href = "/admin/login"; return; }
+      if (!response.ok) { setMessage(result?.error || "ذخیره محصول ناموفق بود. ورودی‌ها و تصویر را بررسی کنید."); return; }
+      setMessage(method === "POST" ? "محصول با موفقیت ایجاد شد." : "محصول با موفقیت ویرایش شد.");
+      setForm({ name: "", description: "", stock: "0", discount_percent: "0", full_size_ml: "100", category_ids: [] });
+      setImage(null); setImageInputKey(key => key + 1);
       if (cropSource) URL.revokeObjectURL(cropSource);
       setCropSource(null);
       await load();
-    } finally {
-      setAction("");
-    }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "بهینه‌سازی یا ذخیره تصویر ناموفق بود. دوباره تلاش کنید.");
+    } finally { setAction(""); }
   }
 
   async function chooseImage(file: File | null) {
     if (!file) return;
     if (!file.type.startsWith("image/")) { setMessage("لطفاً یک فایل تصویری انتخاب کنید."); return; }
+    if (file.size > 15 * 1024 * 1024) { setMessage("حجم تصویر اولیه نباید بیشتر از ۱۵ مگابایت باشد."); return; }
     if (cropSource) URL.revokeObjectURL(cropSource);
     setImage(file); setCropSource(URL.createObjectURL(file));
     setCropZoom(1.35); setCropX(50); setCropY(50); setCropDimensions({width: 0, height: 0});
-    setMessage("کادر برش را تنظیم کنید؛ فقط نسخه برش‌خورده ذخیره خواهد شد.");
+    setMessage("تصویر انتخاب شد. پس از برش، به WebP کم‌حجم تبدیل می‌شود.");
   }
 
   async function cropImageFile(file: File, zoom: number, x: number, y: number): Promise<File> {
@@ -335,14 +251,45 @@ export default function Admin() {
     try {
       const img = new window.Image(); img.src = url;
       await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error("بارگذاری تصویر ناموفق بود")); });
+      if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth > 12000 || img.naturalHeight > 12000) {
+        throw new Error("ابعاد تصویر معتبر نیست یا بیش از حد بزرگ است.");
+      }
       const side = Math.min(img.naturalWidth, img.naturalHeight) / zoom;
       const left = Math.max(0, Math.min(img.naturalWidth - side, (img.naturalWidth - side) * x / 100));
       const top = Math.max(0, Math.min(img.naturalHeight - side, (img.naturalHeight - side) * y / 100));
-      const canvas = document.createElement("canvas"); canvas.width = 720; canvas.height = 720;
-      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("امکان برش تصویر وجود ندارد");
-      ctx.drawImage(img, left, top, side, side, 0, 0, 720, 720);
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("ساخت تصویر برش‌خورده ناموفق بود")), "image/webp", 0.88));
-      return new File([blob], file.name.replace(/\.[^.]+$/, "") + "-crop.webp", { type: "image/webp" });
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("امکان بهینه‌سازی تصویر وجود ندارد");
+
+      const encode = (quality: number) => new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("فشرده‌سازی تصویر ناموفق بود")), "image/webp", quality);
+      });
+      let optimized: Blob | null = null;
+      const attempts = [
+        {size:720,qualities:[0.82,0.76,0.70,0.64]},
+        {size:640,qualities:[0.76,0.70,0.64]},
+        {size:560,qualities:[0.74,0.68,0.62]},
+        {size:480,qualities:[0.72,0.66,0.60]}
+      ];
+      for (const attempt of attempts) {
+        canvas.width = attempt.size; canvas.height = attempt.size;
+        ctx.clearRect(0,0,attempt.size,attempt.size);
+        ctx.drawImage(img,left,top,side,side,0,0,attempt.size,attempt.size);
+        for (const quality of attempt.qualities) {
+          const blob = await encode(quality);
+          if (!optimized || blob.size < optimized.size) optimized = blob;
+          if (blob.size <= 450 * 1024) { optimized = blob; break; }
+        }
+        if (optimized && optimized.size <= 450 * 1024) break;
+      }
+      if (!optimized || optimized.size > 450 * 1024) {
+        throw new Error("حجم تصویر پس از فشرده‌سازی هنوز زیاد است؛ لطفاً تصویر دیگری انتخاب کنید.");
+      }
+      const saved = new File([optimized], file.name.replace(/\.[^.]+$/, "") + "-optimized.webp", { type: "image/webp", lastModified: Date.now() });
+      const before = (file.size / 1024).toFixed(0);
+      const after = (saved.size / 1024).toFixed(0);
+      setMessage("تصویر بهینه شد: " + before + " کیلوبایت ← " + after + " کیلوبایت؛ آماده ذخیره است.");
+      return saved;
     } finally { URL.revokeObjectURL(url); }
   }
 
@@ -407,11 +354,8 @@ export default function Admin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data.settings),
       });
-      setMessage(
-        response.ok
-          ? "تنظیمات با موفقیت ذخیره شد."
-          : "خطا در ذخیره تنظیمات"
-      );
+      const result = await response.json().catch(() => null);
+      setMessage(response.ok ? "تنظیمات با موفقیت ذخیره شد." : (result?.error || "خطا در ذخیره تنظیمات"));
       if (response.ok) await load();
     } finally {
       setAction("");
@@ -586,17 +530,10 @@ async function updateOrder(id: string, status: string) {
   function editProduct(product: any) {
     setForm({
       ...product,
-      price: faPrice(product.price),
-      full_size_ml: String(product.full_size_ml ?? 100),
-      price_per_ml: faPrice(product.price_per_ml ?? (Number(product.price || 0) / Math.max(1, Number(product.full_size_ml || 100)))),
-      per_ml_discount_percent: "0",
       stock: String(product.stock ?? 0),
-      discount_percent: String((product.sizes || []).find((z:any)=>Number(z.size_ml)===Number(product.full_size_ml ?? 100))?.discount_percent ?? product.discount_percent ?? 0),
-      full_size_active: (() => { const full = (product.sizes || []).find((z:any)=>Number(z.size_ml)===Number(product.full_size_ml ?? 100)); return full ? full.is_active !== false : true; })(),
-      discount_start: "",
-      discount_end: "",
+      discount_percent: String(product.discount_percent ?? 0),
+      full_size_ml: "100",
       category_ids: (product.category_ids || []).map((item: any) => item.category_id || item),
-      sizes: (product.sizes || []).filter((z:any)=>Number(z.size_ml)<Number(product.full_size_ml ?? 100)&&[10,20,30,40,50].includes(Number(z.size_ml))).map((z:any)=>({size_ml:String(z.size_ml),price:faPrice(z.price),discount_percent:String(z.discount_percent??0),stock:String(z.stock??0),is_active:z.is_active!==false})),
     });
     setImage(null);
     if (cropSource) URL.revokeObjectURL(cropSource);
@@ -698,6 +635,11 @@ async function updateOrder(id: string, status: string) {
 
         <div className="panel">
           <h2>ویترین و پرداخت</h2>
+          <label>
+            قیمت پایه هر میلی‌لیتر (تومان)
+            <input inputMode="numeric" value={faPrice(data.settings.base_price_per_ml ?? "")} onChange={event=>setData({...data,settings:{...data.settings,base_price_per_ml:priceNumber(event.target.value)}})} placeholder="قیمت پایه را وارد کنید" />
+            <small className="upload-hint">با ذخیره این مقدار، قیمت تمام حجم‌های همه محصولات از همین قیمت محاسبه می‌شود.</small>
+          </label>
           <label>
             عنوان ترند
             <input
@@ -866,32 +808,13 @@ async function updateOrder(id: string, status: string) {
             <input inputMode="numeric" value={form.stock} onChange={event=>updateForm("stock",event.target.value)} placeholder="مثلاً ۱۰۰۰" />
           </label>
           <label>
-            قیمت هر میل (تومان)
-            <input inputMode="numeric" value={faPrice(form.price_per_ml)} onChange={event=>updateForm("price_per_ml",event.target.value)} placeholder="قیمت پایه هر میلی‌لیتر" />
+            تخفیف محصول (%)
+            <input inputMode="numeric" min="0" max="100" value={form.discount_percent} onChange={event=>updateForm("discount_percent",event.target.value)} placeholder="۰ تا ۱۰۰" />
+            <small className="upload-hint">تخفیف به‌صورت خودکار برای حجم‌ها اعمال می‌شود: ۱۰۰ میل کامل، ۵۰ میل نصف، ۴۰ میل ۳۰٪، ۳۰ میل ۲۰٪ و برای ۲۰ و ۱۰ میل بدون تخفیف.</small>
           </label>
           <fieldset className="category-picker">
-            <legend>اندازه‌های قابل فروش</legend>
-            <label className="category-check">
-              <input type="checkbox" checked={form.full_size_active !== false} onChange={event=>updateForm("full_size_active",event.target.checked)} />
-              <span>ادکلن کامل ({Number(form.full_size_ml)||100} میل)</span>
-            </label>
-            {form.full_size_active !== false && <label>
-              تخفیف ادکلن کامل (%)
-              <input inputMode="numeric" value={form.discount_percent} onChange={event=>updateForm("discount_percent",event.target.value)} placeholder="۰ تا ۱۰۰" />
-            </label>}
-            <div className="size-admin">
-              <div className="size-admin-head"><div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:8}}><b>فروش میلی</b><small style={{display:"block",lineHeight:1.9}}>فقط اندازه‌های تیک‌خورده در سایت نمایش داده می‌شوند. قیمت هر اندازه از قیمت هر میل محاسبه می‌شود.</small></div></div>
-              {[10,20,30,40,50].filter(size=>size<(Number(form.full_size_ml)||100)).map(size=>{
-                const chosen=(form.sizes||[]).find((z:any)=>Number(z.size_ml)===size);
-                return <div className="size-admin-row" key={size}>
-                  <label className="category-check"><input type="checkbox" checked={Boolean(chosen)} onChange={event=>{
-                    const current=(form.sizes||[]).filter((z:any)=>Number(z.size_ml)!==size);
-                    updateForm("sizes",event.target.checked?[...current,{size_ml:String(size),discount_percent:"0",is_active:true}]:current);
-                  }}/><span>{size} میل</span></label>
-                  {chosen&&<><span>قیمت پایه: {faPrice(priceNumber(form.price_per_ml)*size)} تومان</span><label>تخفیف (%)<input inputMode="numeric" value={chosen.discount_percent??"0"} onChange={event=>updateForm("sizes",(form.sizes||[]).map((z:any)=>Number(z.size_ml)===size?{...z,discount_percent:event.target.value}:z))}/></label></>}
-                </div>;
-              })}
-            </div>
+            <legend>حجم‌های ثابت قابل عرضه</legend>
+            <div className="fixed-size-summary">۱۰، ۲۰، ۳۰، ۴۰، ۵۰ و ۱۰۰ میلی‌لیتر برای تمام محصولات فعال هستند.</div>
           </fieldset>
 
           <fieldset className="category-picker">
@@ -973,7 +896,7 @@ async function updateOrder(id: string, status: string) {
             <div>
               {product.image_url && <img src={product.image_url} alt="" />}
               <b>{product.name}</b>
-              <small>موجودی کل: {faPrice(product.stock)} میل</small><small>قیمت هر میل: {faPrice(product.price_per_ml)} تومان · بطری کامل ({product.full_size_ml} میل): {faPrice(product.price)} تومان</small><small>تخفیف ادکلن کامل: {(product.sizes||[]).find((z:any)=>Number(z.size_ml)===Number(product.full_size_ml))?.discount_percent ?? product.discount_percent ?? 0}٪</small><small>اندازه‌های میلی: {(product.sizes||[]).filter((z:any)=>Number(z.size_ml)<Number(product.full_size_ml)).map((z:any)=>`${z.size_ml} میل · ${faPrice(Number(z.price)*(1-Number(z.discount_percent||0)/100))} تومان · تخفیف ${z.discount_percent||0}٪ · موجودی تقریبی ${Math.floor(Number(product.stock||0)/Math.max(1,Number(z.size_ml)))} عدد`).join(" | ") || "تعریف نشده"}</small>
+              <small>موجودی کل: {faPrice(product.stock)} میل</small><small>قیمت پایه هر میل: {faPrice(data.settings.base_price_per_ml)} تومان · بطری ۱۰۰ میل: {faPrice(Number(data.settings.base_price_per_ml||0)*100)} تومان</small><small>تخفیف محصول: {Number(product.discount_percent||0)}٪</small><small>حجم‌های عرضه: ۱۰، ۲۰، ۳۰، ۴۰، ۵۰ و ۱۰۰ میل</small>
               <small>
                 {(product.categories || [])
                   .map((category: any) => category.name)
@@ -1051,10 +974,12 @@ async function updateOrder(id: string, status: string) {
                           </select>
                         </label>
                         {(specialPricing[order.id]||"ml")==="ml"&&<label>حجم برای مشتری (میل)
-                          <input type="number" min="1" max={Math.max(1,Number((data.products||[]).find((p:any)=>p.id===specialProducts[order.id])?.full_size_ml)||100)} step="1" value={specialAmounts[order.id]||"10"} onChange={e=>setSpecialAmounts(v=>({...v,[order.id]:e.target.value}))}/>
+                          <select value={specialAmounts[order.id]||"10"} onChange={e=>setSpecialAmounts(v=>({...v,[order.id]:e.target.value}))}>
+                            {[10,20,30,40,50].map(size=><option key={size} value={size}>{size} میل</option>)}
+                          </select>
                         </label>}
                       </div>
-                      {specialProducts[order.id]&&(()=>{const p=(data.products||[]).find((x:any)=>x.id===specialProducts[order.id]);if(!p)return null;const full=Number(p.full_size_ml)||100;const ml=Number(specialAmounts[order.id]||10);const per=Number(p.price_per_ml)||Number(p.price)/full;const total=(specialPricing[order.id]||"ml")==="full"?Number(p.price)*(1-Number(p.discount_percent||0)/100):per*(1-Number(p.per_ml_discount_percent||0)/100)*ml;return <div className="admin-cart-preview">حجم بطری: {full} میل · مبلغ تقریبی: <strong>{faPrice(Math.round(total))} تومان</strong></div>})()}
+                      {specialProducts[order.id]&&(()=>{const p=(data.products||[]).find((x:any)=>x.id===specialProducts[order.id]);if(!p)return null;const full=100;const ml=Number(specialAmounts[order.id]||10);const base=Number(data.settings.base_price_per_ml)||0;const factors:Record<number,number>={10:0,20:0,30:0.2,40:0.3,50:0.5,100:1};const size=(specialPricing[order.id]||"ml")==="full"?100:ml;const effective=Math.max(0,Math.min(100,Number(p.discount_percent)||0))*factors[size];const total=Math.round(Math.round(base*size)*(1-effective/100));return <div className="admin-cart-preview">حجم بطری: {full} میل · مبلغ تقریبی: <strong>{faPrice(total)} تومان</strong></div>})()}
                       <button className="gold" disabled={Boolean(orderBusy)||Boolean(action)||order.status!=="in_progress"||!specialProducts[order.id]||((specialPricing[order.id]||"ml")==="ml"&&(!Number(specialAmounts[order.id])||Number(specialAmounts[order.id])<1||Number(specialAmounts[order.id])>Number((data.products||[]).find((p:any)=>p.id===specialProducts[order.id])?.full_size_ml||100)))} onClick={()=>specialAction(order.id,"add_to_cart",{product_id:specialProducts[order.id],pricing_type:specialPricing[order.id]||"ml",size_ml:Number(specialAmounts[order.id]||10)})}>{orderBusy===order.id?"در حال نهایی‌سازی...":order.status!=="in_progress"?"ابتدا گفتگو را شروع کنید":"🛍 افزودن محصول به سبد مشتری و پایان گفتگو"}</button>
                     </div>
                   </>}

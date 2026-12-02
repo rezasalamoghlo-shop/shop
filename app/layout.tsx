@@ -2,29 +2,64 @@ import type {Metadata} from "next";
 import "./globals.css";
 import LiveAdminStats from "@/app/components/live-admin-stats";
 
+const siteUrl="https://www.perfume-galaxy.ir";
+const siteName="عطر کهکشان";
+const siteTitle="عطر کهکشان | خرید عطر و ادکلن";
+const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
+
 export const metadata:Metadata={
-  title:"عطر کهکشان | GALAXY",
-  description:"فروشگاه اینترنتی عطر و ادکلن عطر کهکشان، انتخاب رایحه‌های لوکس و ماندگار.",
-  keywords:["عطر کهکشان","GALAXY","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
-  metadataBase:new URL("https://shop-gamma-wheat.vercel.app"),
+  title:siteTitle,
+  description:siteDescription,
+  applicationName:siteName,
+  keywords:["عطر کهکشان","GALAXY Perfume","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
+  metadataBase:new URL(siteUrl),
   alternates:{canonical:"/"},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true}},
-  icons:{icon:"/icon.svg",shortcut:"/icon.svg",apple:"/icon.svg"},
+  icons:{
+    icon:[{url:"/favicon.png",type:"image/png",sizes:"96x96"}],
+    shortcut:"/favicon.png",
+    apple:[{url:"/favicon.png",type:"image/png",sizes:"96x96"}]
+  },
   openGraph:{
-    title:"عطر کهکشان | GALAXY",
-    description:"فروشگاه اینترنتی عطر و ادکلن عطر کهکشان، انتخاب رایحه‌های لوکس و ماندگار.",
-    url:"https://shop-gamma-wheat.vercel.app",
-    siteName:"عطر کهکشان | GALAXY",
+    title:siteTitle,
+    description:siteDescription,
+    url:siteUrl,
+    siteName,
     locale:"fa_IR",
     type:"website"
   },
   twitter:{
     card:"summary",
-    title:"عطر کهکشان | GALAXY",
-    description:"فروشگاه اینترنتی عطر و ادکلن عطر کهکشان"
+    title:siteTitle,
+    description:"خرید عطر و ادکلن به‌صورت میلی یا بطری کامل از عطر کهکشان."
   }
 };
 
+const structuredData={
+  "@context":"https://schema.org",
+  "@graph":[
+    {
+      "@type":"WebSite",
+      "@id":siteUrl+"/#website",
+      "name":siteName,
+      "alternateName":["GALAXY Perfume","perfume-galaxy.ir"],
+      "url":siteUrl+"/"
+    },
+    {
+      "@type":"Organization",
+      "@id":siteUrl+"/#organization",
+      "name":siteName,
+      "url":siteUrl+"/",
+      "logo":{
+        "@type":"ImageObject",
+        "url":siteUrl+"/favicon.png",
+        "width":96,
+        "height":96
+      }
+    }
+  ]
+};
+
 export default function RootLayout({children}:{children:React.ReactNode}){
-  return <html lang="fa" dir="rtl"><head><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"عطر کهکشان","alternateName":["GALAXY","عطر کهکشان | GALAXY"],"url":"https://shop-gamma-wheat.vercel.app/"})}}/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/></head><body>{children}<LiveAdminStats/></body></html>;
+  return <html lang="fa" dir="rtl"><head><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData)}}/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/></head><body>{children}<LiveAdminStats/></body></html>;
 }

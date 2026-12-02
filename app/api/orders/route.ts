@@ -45,36 +45,29 @@ export async function POST(r:Request){
     if(shippingError||!shipping)return NextResponse.json({error:"روش ارسال انتخاب‌شده معتبر نیست. روش دیگری انتخاب کنید."},{status:400});
     const ids:string[]=Array.from(new Set<string>(normalizedItems.map((x:any)=>String(x.product_id||""))));
     if(ids.some((id:string)=>!id))return NextResponse.json({error:"محصول نامعتبر است."},{status:400});
-    const [{data:ps,error:pe},{data:sizeRows,error:se}]=await Promise.all([
-      s.from("products").select("id,price,stock,discount_percent,discount_start,discount_end,full_size_ml,price_per_ml,per_ml_discount_percent").in("id",ids),
-      s.from("product_sizes").select("product_id,size_ml,price,discount_percent,stock,is_active").in("product_id",ids)
+    const [{data:ps,error:pe},{data:settings,error:settingsError}]=await Promise.all([
+      s.from("products").select("id,stock,discount_percent").in("id",ids),
+      s.from("store_settings").select("base_price_per_ml").limit(1).maybeSingle()
     ]);
-    if(pe||se||!ps||ps.length!==ids.length)return NextResponse.json({error:"برخی محصولات دیگر موجود نیستند."},{status:400});
-    const now=Date.now();let subtotal=0;
+    if(pe||settingsError||!ps||ps.length!==ids.length)return NextResponse.json({error:"برخی محصولات یا تنظیمات قیمت در دسترس نیستند."},{status:400});
+    const basePrice=Number(settings?.base_price_per_ml);
+    if(!Number.isFinite(basePrice)||basePrice<=0)return NextResponse.json({error:"قیمت پایه فروشگاه هنوز توسط مدیریت تنظیم نشده است."},{status:503});
+    const discountFactor:Record<number,number>={10:0,20:0,30:0.2,40:0.3,50:0.5,100:1};
+    let subtotal=0;
     const items=normalizedItems.map((x:any)=>{
       const p=ps.find((z:any)=>z.id===String(x.product_id));
       const q=Number(x.quantity);
       if(!p||!Number.isInteger(q)||q<1||q>100)throw new Error("quantity");
-      const st=p.discount_start?new Date(p.discount_start).getTime():-Infinity;
-      const en=p.discount_end?new Date(p.discount_end).getTime():Infinity;
       const pricingType=x.pricing_type==="ml"?"ml":"full";
-      const requestedMl=Number(x.size_ml)||Number(p.full_size_ml)||100;
-      const fullMl=Number(p.full_size_ml)||100;
-      if(requestedMl<=0||requestedMl>fullMl)throw new Error("size");
-      if(pricingType==="full"&&requestedMl!==fullMl)throw new Error("size");
-      if(pricingType==="ml"&&![10,20,30,40,50].includes(requestedMl))throw new Error("size");
-      const fullMarker=(sizeRows||[]).find((z:any)=>z.product_id===p.id&&Number(z.size_ml)===fullMl);
-      const fullDiscountPercent=Number(fullMarker?.discount_percent??p.discount_percent)||0;
-      const fullActive=fullDiscountPercent>0&&now>=st&&now<=en;
-      const chosenSize=pricingType==="ml"?(sizeRows||[]).find((z:any)=>z.product_id===p.id&&Number(z.size_ml)===requestedMl&&z.is_active!==false):null;
-      if(pricingType==="full"){
-        if(fullMarker&&fullMarker.is_active===false)throw new Error("size_disabled");
-        if(Number(p.stock)<fullMl*q)throw new Error("stock");
-      }
-      if(pricingType==="ml"&&(!chosenSize||Number(p.stock)<requestedMl*q))throw new Error("size_stock");
-      const base=pricingType==="ml"?(Number(p.price_per_ml)>0?Number(p.price_per_ml)*requestedMl:Number(chosenSize?.price||0)) : Number(p.price);
-      const discount=pricingType==="ml"?Math.max(0,Math.min(100,Number(chosenSize?.discount_percent)||0)):fullDiscountPercent;
-      const price=pricingType==="ml"?Math.round(base*(1-discount/100)):(fullActive?Math.round(Number(p.price)*(1-fullDiscountPercent/100)):Number(p.price));
+      const requestedMl=Number(x.size_ml)||100;
+      if(!Object.prototype.hasOwnProperty.call(discountFactor,requestedMl))throw new Error("size");
+      if(pricingType==="full"&&requestedMl!==100)throw new Error("size");
+      if(pricingType==="ml"&&requestedMl===100)throw new Error("size");
+      if(Number(p.stock)<requestedMl*q)throw new Error(pricingType==="full"?"stock":"size_stock");
+      const productDiscount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
+      const effectiveDiscount=Math.round(productDiscount*discountFactor[requestedMl]*100)/100;
+      const base=Math.round(basePrice*requestedMl);
+      const price=Math.round(base*(1-effectiveDiscount/100));
       subtotal+=price*q;
       return {product_id:p.id,quantity:q,price,size_ml:requestedMl,pricing_type:pricingType};
     });
