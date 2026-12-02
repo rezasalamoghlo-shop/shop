@@ -206,7 +206,7 @@ export default function Admin() {
     const missing = required.find(([key]) => !String(form[key] ?? "").trim());
     if (missing) { setMessage("لطفاً فیلد «" + missing[1] + "» را کامل کنید."); return; }
     const stock = priceNumber(form.stock);
-    const discount = Number(form.discount_percent);
+    const discount = priceNumber(form.discount_percent);
     if (!Number.isFinite(stock) || stock < 0) { setMessage("موجودی نمی‌تواند منفی باشد."); return; }
     if (!Number.isFinite(discount) || discount < 0 || discount > 100) { setMessage("درصد تخفیف باید بین صفر تا صد باشد."); return; }
     if (!form.id && !image) { setMessage("تصویر محصول اجباری است."); return; }
