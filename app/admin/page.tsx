@@ -33,17 +33,10 @@ export default function Admin() {
   const [form, setForm] = useState<any>({
     name: "",
     description: "",
-    price: "",
     stock: "0",
     discount_percent: "0",
     full_size_ml: "100",
-    full_size_active: true,
-    price_per_ml: "",
-    per_ml_discount_percent: "0",
-    discount_start: "",
-    discount_end: "",
     category_ids: [],
-    sizes: [],
   });
   const [image, setImage] = useState<File | null>(null);
   const [sizeDraft, setSizeDraft] = useState("");
@@ -209,119 +202,39 @@ export default function Admin() {
 
   async function saveProduct(method: "POST" | "PUT") {
     if (action) return;
-
-    const required = [
-      ["name", "نام عطر"],
-      ["description", "توضیحات"],
-      ["stock", "موجودی کلی بر اساس میل"],
-      ["price_per_ml", "قیمت هر میل"],
-    ];
-    const missing = required.find(
-      ([key]) => !String(form[key] ?? "").trim()
-    );
-
-    if (missing) {
-      setMessage("لطفاً فیلد «" + missing[1] + "» را کامل کنید.");
-      return;
-    }
-    const fullMl = priceNumber(form.full_size_ml) || 100;
-    const perMl = priceNumber(form.price_per_ml);
-    const fullPrice = perMl * fullMl;
-    if (fullMl <= 0 || perMl <= 0 || fullPrice <= 0) { setMessage("حجم بطری و قیمت هر میل باید بیشتر از صفر باشند."); return; }
-    for (const z of form.sizes || []) {
-      const size = priceNumber(z.size_ml);
-      if (!Number.isInteger(size) || size <= 0 || size >= fullMl || Number(z.discount_percent) < 0 || Number(z.discount_percent) > 100 || (form.sizes || []).filter((item:any)=>Number(item.size_ml)===size).length > 1) {
-        setMessage("اندازه‌های قابل فروش یا درصد تخفیف معتبر نیستند.");
-        return;
-      }
-    }
-    if (priceNumber(form.stock) < 0) {
-      setMessage("موجودی نمی‌تواند منفی باشد.");
-      return;
-    }
-    if (Number(form.discount_percent) < 0 || Number(form.discount_percent) > 100) {
-      setMessage("درصد تخفیف ادکلن کامل باید بین صفر تا صد باشد.");
-      return;
-    }
-    if (!form.id && !image) {
-      setMessage("تصویر محصول اجباری است.");
-      return;
-    }
-
+    const required = [["name", "نام عطر"], ["description", "توضیحات"], ["stock", "موجودی کل بر اساس میل"]];
+    const missing = required.find(([key]) => !String(form[key] ?? "").trim());
+    if (missing) { setMessage("لطفاً فیلد «" + missing[1] + "» را کامل کنید."); return; }
+    const stock = priceNumber(form.stock);
+    const discount = Number(form.discount_percent);
+    if (!Number.isFinite(stock) || stock < 0) { setMessage("موجودی نمی‌تواند منفی باشد."); return; }
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) { setMessage("درصد تخفیف باید بین صفر تا صد باشد."); return; }
+    if (!form.id && !image) { setMessage("تصویر محصول اجباری است."); return; }
     setAction(method === "POST" ? "product-create" : "product-edit");
     setMessage("");
-
     try {
       const body = new FormData();
-      const fullMl = priceNumber(form.full_size_ml) || 100;
-      const totalMl = priceNumber(form.stock);
-      const perMl = priceNumber(form.price_per_ml);
-      const fullPrice = perMl * fullMl;
-      const values = { ...form, price: String(fullPrice), per_ml_discount_percent: "0", discount_start: "", discount_end: "" };
-      Object.entries(values).forEach(([key, value]) => {
-        // Category and size choices are serialized exactly once below.
-        if (key === "category_ids" || key === "sizes") return;
-        body.append(
-          key,
-          ["price","full_size_ml","price_per_ml","stock","discount_percent","per_ml_discount_percent"].includes(key) ? String(priceNumber(value)) : String(value ?? "")
-        );
-      });
+      body.append("name", String(form.name).trim());
+      body.append("description", String(form.description).trim());
+      body.append("stock", String(stock));
+      body.append("discount_percent", String(discount));
+      body.append("full_size_ml", "100");
       if (form.id) body.append("id", form.id);
       if (image) { const cropped = await cropImageFile(image, cropZoom, cropX, cropY); body.append("image", cropped, cropped.name); }
       body.append("category_ids", JSON.stringify(form.category_ids || []));
-      const savedSizes = (form.sizes || []).map((z:any) => {
-        const size = priceNumber(z.size_ml);
-        return { size_ml: size, price: priceNumber(z.price) || perMl * size, discount_percent: Number(z.discount_percent) || 0, stock: Math.floor(totalMl / Math.max(1, size)), is_active: z.is_active !== false };
-      });
-      savedSizes.push({ size_ml: fullMl, price: fullPrice, discount_percent: Number(form.discount_percent) || 0, stock: Math.floor(totalMl / Math.max(1, fullMl)), is_active: form.full_size_active !== false });
-      body.append("sizes_json", JSON.stringify(savedSizes));
-
-      const response = await fetch("/api/admin/products", {
-        method,
-        body,
-      });
+      const response = await fetch("/api/admin/products", { method, body });
       const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        setMessage("نشست مدیریت معتبر نیست؛ دوباره وارد پنل شوید.");
-        window.location.href = "/admin/login";
-        return;
-      }
-      if (!response.ok) {
-        setMessage(result?.error || "ذخیره محصول ناموفق بود. ورودی‌ها و تصویر را بررسی کنید.");
-        return;
-      }
-
-      setMessage(
-        method === "POST"
-          ? "محصول با موفقیت ایجاد شد."
-          : "محصول با موفقیت ویرایش شد."
-      );
-      setForm({
-        name: "",
-        description: "",
-        price: "",
-        stock: "0",
-        discount_percent: "0",
-        full_size_ml: "100",
-        full_size_active: true,
-        price_per_ml: "",
-        per_ml_discount_percent: "0",
-        discount_start: "",
-        discount_end: "",
-        category_ids: [],
-        sizes: [],
-      });
-      setImage(null);
-      setImageInputKey((key) => key + 1);
+      if (response.status === 401) { setMessage("نشست مدیریت معتبر نیست؛ دوباره وارد پنل شوید."); window.location.href = "/admin/login"; return; }
+      if (!response.ok) { setMessage(result?.error || "ذخیره محصول ناموفق بود. ورودی‌ها و تصویر را بررسی کنید."); return; }
+      setMessage(method === "POST" ? "محصول با موفقیت ایجاد شد." : "محصول با موفقیت ویرایش شد.");
+      setForm({ name: "", description: "", stock: "0", discount_percent: "0", full_size_ml: "100", category_ids: [] });
+      setImage(null); setImageInputKey(key => key + 1);
       if (cropSource) URL.revokeObjectURL(cropSource);
       setCropSource(null);
       await load();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "بهینه‌سازی یا ذخیره تصویر ناموفق بود. دوباره تلاش کنید.");
-    } finally {
-      setAction("");
-    }
+    } finally { setAction(""); }
   }
 
   async function chooseImage(file: File | null) {
@@ -621,17 +534,10 @@ async function updateOrder(id: string, status: string) {
   function editProduct(product: any) {
     setForm({
       ...product,
-      price: faPrice(product.price),
-      full_size_ml: String(product.full_size_ml ?? 100),
-      price_per_ml: faPrice(product.price_per_ml ?? (Number(product.price || 0) / Math.max(1, Number(product.full_size_ml || 100)))),
-      per_ml_discount_percent: "0",
       stock: String(product.stock ?? 0),
-      discount_percent: String((product.sizes || []).find((z:any)=>Number(z.size_ml)===Number(product.full_size_ml ?? 100))?.discount_percent ?? product.discount_percent ?? 0),
-      full_size_active: (() => { const full = (product.sizes || []).find((z:any)=>Number(z.size_ml)===Number(product.full_size_ml ?? 100)); return full ? full.is_active !== false : true; })(),
-      discount_start: "",
-      discount_end: "",
+      discount_percent: String(product.discount_percent ?? 0),
+      full_size_ml: "100",
       category_ids: (product.category_ids || []).map((item: any) => item.category_id || item),
-      sizes: (product.sizes || []).filter((z:any)=>Number(z.size_ml)>0&&Number(z.size_ml)<Number(product.full_size_ml ?? 100)).map((z:any)=>({size_ml:String(z.size_ml),price:faPrice(z.price),discount_percent:String(z.discount_percent??0),stock:String(z.stock??0),is_active:z.is_active!==false})),
     });
     setImage(null);
     if (cropSource) URL.revokeObjectURL(cropSource);
@@ -733,6 +639,11 @@ async function updateOrder(id: string, status: string) {
 
         <div className="panel">
           <h2>ویترین و پرداخت</h2>
+          <label>
+            قیمت پایه هر میلی‌لیتر (تومان)
+            <input inputMode="numeric" value={faPrice(data.settings.base_price_per_ml ?? "")} onChange={event=>setData({...data,settings:{...data.settings,base_price_per_ml:priceNumber(event.target.value)}})} placeholder="قیمت پایه را وارد کنید" />
+            <small className="upload-hint">با ذخیره این مقدار، قیمت تمام حجم‌های همه محصولات از همین قیمت محاسبه می‌شود.</small>
+          </label>
           <label>
             عنوان ترند
             <input
@@ -901,38 +812,18 @@ async function updateOrder(id: string, status: string) {
             <input inputMode="numeric" value={form.stock} onChange={event=>updateForm("stock",event.target.value)} placeholder="مثلاً ۱۰۰۰" />
           </label>
           <label>
+            تخفیف محصول (%)
+            <input inputMode="numeric" min="0" max="100" value={form.discount_percent} onChange={event=>updateForm("discount_percent",event.target.value)} placeholder="۰ تا ۱۰۰" />
+            <small className="upload-hint">تخفیف به‌صورت خودکار برای حجم‌ها اعمال می‌شود: ۱۰۰ میل کامل، ۵۰ میل نصف، ۴۰ میل ۳۰٪، ۳۰ میل ۲۰٪ و برای ۲۰ و ۱۰ میل بدون تخفیف.</small>
+          </label>
+          <fieldset className="category-picker">
+            <legend>حجم‌های ثابت قابل عرضه</legend>
+            <div className="fixed-size-summary">۱۰، ۲۰، ۳۰، ۴۰، ۵۰ و ۱۰۰ میلی‌لیتر برای تمام محصولات فعال هستند.</div>
+          </fieldset>
+          <label>
             قیمت هر میل (تومان)
             <input inputMode="numeric" value={faPrice(form.price_per_ml)} onChange={event=>updateForm("price_per_ml",event.target.value)} placeholder="قیمت پایه هر میلی‌لیتر" />
           </label>
-          <fieldset className="category-picker">
-            <legend>اندازه‌های قابل فروش</legend>
-            <label className="category-check">
-              <input type="checkbox" checked={form.full_size_active !== false} onChange={event=>updateForm("full_size_active",event.target.checked)} />
-              <span>ادکلن کامل ({Number(form.full_size_ml)||100} میل)</span>
-            </label>
-            {form.full_size_active !== false && <label>
-              تخفیف ادکلن کامل (%)
-              <input inputMode="numeric" value={form.discount_percent} onChange={event=>updateForm("discount_percent",event.target.value)} placeholder="۰ تا ۱۰۰" />
-            </label>}
-            <div className="size-admin">
-              <div className="size-admin-head"><div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:8}}><b>فروش میلی</b><small style={{display:"block",lineHeight:1.9}}>فقط اندازه‌های تیک‌خورده در سایت نمایش داده می‌شوند. قیمت هر اندازه از قیمت هر میل محاسبه می‌شود.</small></div></div>
-              <div className="size-admin-add">
-                <label>حجم جدید (میل)
-                  <input type="number" min="1" max={Math.max(1,(Number(form.full_size_ml)||100)-1)} step="1" value={sizeDraft} onChange={event=>setSizeDraft(event.target.value)} placeholder="مثلاً ۷۵"/>
-                </label>
-                <button type="button" className="outline" disabled={!Number.isInteger(Number(sizeDraft))||Number(sizeDraft)<=0||Number(sizeDraft)>=(Number(form.full_size_ml)||100)||(form.sizes||[]).some((z:any)=>Number(z.size_ml)===Number(sizeDraft))} onClick={()=>{const size=Number(sizeDraft);updateForm("sizes",[...(form.sizes||[]),{size_ml:String(size),price:String(priceNumber(form.price_per_ml)*size),discount_percent:"0",is_active:true}].sort((a:any,b:any)=>Number(a.size_ml)-Number(b.size_ml)));setSizeDraft("")}}>افزودن حجم</button>
-              </div>
-              {(form.sizes||[]).slice().sort((a:any,b:any)=>Number(a.size_ml)-Number(b.size_ml)).map((chosen:any)=>{
-                const size=Number(chosen.size_ml);
-                return <div className="size-admin-row" key={size}>
-                  <label className="category-check"><input type="checkbox" checked={chosen.is_active!==false} onChange={event=>updateForm("sizes",(form.sizes||[]).map((z:any)=>Number(z.size_ml)===size?{...z,is_active:event.target.checked}:z))}/><span>{size} میل</span></label>
-                  <label>قیمت این حجم (تومان)<input inputMode="numeric" value={faPrice(chosen.price||priceNumber(form.price_per_ml)*size)} onChange={event=>updateForm("sizes",(form.sizes||[]).map((z:any)=>Number(z.size_ml)===size?{...z,price:priceNumber(event.target.value)}:z))}/></label>
-                  <label>تخفیف (%)<input inputMode="numeric" value={chosen.discount_percent??"0"} onChange={event=>updateForm("sizes",(form.sizes||[]).map((z:any)=>Number(z.size_ml)===size?{...z,discount_percent:event.target.value}:z))}/></label>
-                  <button type="button" className="size-remove" aria-label={"حذف حجم "+size+" میل"} onClick={()=>updateForm("sizes",(form.sizes||[]).filter((z:any)=>Number(z.size_ml)!==size))}>حذف</button>
-                </div>;
-              })}
-            </div>
-          </fieldset>
 
           <fieldset className="category-picker">
             <legend>دسته‌بندی محصول</legend>
@@ -1013,7 +904,7 @@ async function updateOrder(id: string, status: string) {
             <div>
               {product.image_url && <img src={product.image_url} alt="" />}
               <b>{product.name}</b>
-              <small>موجودی کل: {faPrice(product.stock)} میل</small><small>قیمت هر میل: {faPrice(product.price_per_ml)} تومان · بطری کامل ({product.full_size_ml} میل): {faPrice(product.price)} تومان</small><small>تخفیف ادکلن کامل: {(product.sizes||[]).find((z:any)=>Number(z.size_ml)===Number(product.full_size_ml))?.discount_percent ?? product.discount_percent ?? 0}٪</small><small>اندازه‌های میلی: {(product.sizes||[]).filter((z:any)=>Number(z.size_ml)<Number(product.full_size_ml)).map((z:any)=>`${z.size_ml} میل · ${faPrice(Number(z.price)*(1-Number(z.discount_percent||0)/100))} تومان · تخفیف ${z.discount_percent||0}٪ · موجودی تقریبی ${Math.floor(Number(product.stock||0)/Math.max(1,Number(z.size_ml)))} عدد`).join(" | ") || "تعریف نشده"}</small>
+              <small>موجودی کل: {faPrice(product.stock)} میل</small><small>قیمت پایه هر میل: {faPrice(data.settings.base_price_per_ml)} تومان · بطری ۱۰۰ میل: {faPrice(Number(data.settings.base_price_per_ml||0)*100)} تومان</small><small>تخفیف محصول: {Number(product.discount_percent||0)}٪</small><small>حجم‌های عرضه: ۱۰، ۲۰، ۳۰، ۴۰، ۵۰ و ۱۰۰ میل</small>
               <small>
                 {(product.categories || [])
                   .map((category: any) => category.name)
