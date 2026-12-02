@@ -820,10 +820,6 @@ async function updateOrder(id: string, status: string) {
             <legend>حجم‌های ثابت قابل عرضه</legend>
             <div className="fixed-size-summary">۱۰، ۲۰، ۳۰، ۴۰، ۵۰ و ۱۰۰ میلی‌لیتر برای تمام محصولات فعال هستند.</div>
           </fieldset>
-          <label>
-            قیمت هر میل (تومان)
-            <input inputMode="numeric" value={faPrice(form.price_per_ml)} onChange={event=>updateForm("price_per_ml",event.target.value)} placeholder="قیمت پایه هر میلی‌لیتر" />
-          </label>
 
           <fieldset className="category-picker">
             <legend>دسته‌بندی محصول</legend>
