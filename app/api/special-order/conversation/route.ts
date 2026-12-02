@@ -84,19 +84,28 @@ export async function PUT(request:Request){
       const productId=String(b.product_id||"").trim();
       const pricingType=String(b.pricing_type||"ml");
       const requestedMl=Number(b.size_ml);
-      if(!productId)return NextResponse.json({error:"محصولی انتخاب نشده است."},{status:400});
-      if(!["ml","full"].includes(pricingType))return NextResponse.json({error:"نوع فروش نامعتبر است."},{status:400});
-      const {data:p,error:productError}=await s.from("products").select("id,name,description,price,stock,image_url,discount_percent,discount_start,discount_end,full_size_ml,price_per_ml,per_ml_discount_percent,product_sizes(size_ml,price,discount_percent,stock,is_active)").eq("id",productId).single();
-      if(productError||!p||Number(p.stock)<1)return NextResponse.json({error:"محصول انتخاب‌شده موجود نیست."},{status:400});
-      const fullSize=Math.max(1,Number(p.full_size_ml)||100);
-      if(pricingType==="ml"&&(!Number.isFinite(requestedMl)||requestedMl<1||requestedMl>fullSize))return NextResponse.json({error:"حجم درخواستی باید حداقل ۱ میل و حداکثر "+fullSize+" میل باشد."},{status:400});
-      const now=Date.now(),start=p.discount_start?new Date(p.discount_start).getTime():-Infinity,end=p.discount_end?new Date(p.discount_end).getTime():Infinity;
-      const discount=Number(p.discount_percent||0)>0&&now>=start&&now<=end?Number(p.discount_percent):0;
-      const sizeMl=pricingType==="full"?fullSize:Math.round(requestedMl);
-      const perMlBase=Number(p.price_per_ml)||Number(p.price)/fullSize;
-      const perMlDiscount=Number(p.per_ml_discount_percent||0);
-      const unitPrice=pricingType==="full"?Math.round(Number(p.price)*(1-discount/100)):Math.round(perMlBase*(1-perMlDiscount/100)*sizeMl);
-      const cartItem={...p,quantity:1,size_ml:sizeMl,pricing_type:pricingType,unit_price:unitPrice,categories:[],category_ids:[],sizes:p.product_sizes||[]};
+      if(!productId||!["ml","full"].includes(pricingType))return NextResponse.json({error:"محصول یا نوع فروش نامعتبر است."},{status:400});
+      const sizeMl=pricingType==="full"?100:requestedMl;
+      const discountFactor:Record<number,number>={10:0,20:0,30:0.2,40:0.3,50:0.5,100:1};
+      if(!Object.prototype.hasOwnProperty.call(discountFactor,sizeMl)|| (pricingType==="full"&&sizeMl!==100) || (pricingType==="ml"&&sizeMl===100))return NextResponse.json({error:"حجم باید یکی از اندازه‌های ثابت فروشگاه باشد."},{status:400});
+      const [{data:p,error:productError},{data:settings,error:settingsError}]=await Promise.all([
+        s.from("products").select("id,name,description,stock,image_url,discount_percent").eq("id",productId).single(),
+        s.from("store_settings").select("base_price_per_ml").limit(1).maybeSingle()
+      ]);
+      const basePrice=Number(settings?.base_price_per_ml);
+      if(productError||!p||Number(p.stock)<sizeMl)return NextResponse.json({error:"محصول انتخاب‌شده به این اندازه موجود نیست."},{status:400});
+      if(settingsError||!Number.isFinite(basePrice)||basePrice<=0)return NextResponse.json({error:"قیمت پایه فروشگاه هنوز تنظیم نشده است."},{status:503});
+      const productDiscount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
+      const effectiveDiscount=Math.round(productDiscount*discountFactor[sizeMl]*100)/100;
+      const sizes=[10,20,30,40,50,100].map(volume=>({
+        id:p.id+"-"+volume,product_id:p.id,size_ml:volume,price:Math.round(basePrice*volume),
+        discount_percent:Math.round(productDiscount*discountFactor[volume]*100)/100,
+        stock:Math.floor(Number(p.stock||0)/volume),is_active:true
+      }));
+      const unitPrice=Math.round(Math.round(basePrice*sizeMl)*(1-effectiveDiscount/100));
+      const cartItem={...p,price:Math.round(basePrice*100),price_per_ml:basePrice,full_size_ml:100,
+        discount_percent:productDiscount,discount_start:null,discount_end:null,per_ml_discount_percent:0,
+        quantity:1,size_ml:sizeMl,pricing_type:pricingType,unit_price:unitPrice,categories:[],category_ids:[],sizes};
       const {error:messageError}=await s.from("special_order_messages").insert({special_order_id:id,role:"assistant",content:CART_PREFIX+JSON.stringify({cartItem,order_id:id})});
       if(messageError)return NextResponse.json({error:"افزودن محصول به سبد خرید انجام نشد."},{status:500});
       const {error:statusError}=await s.from("special_orders").update({status:"completed"}).eq("id",id);
