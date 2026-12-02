@@ -39,7 +39,6 @@ export default function Admin() {
     category_ids: [],
   });
   const [image, setImage] = useState<File | null>(null);
-  const [sizeDraft, setSizeDraft] = useState("");
   const [imageInputKey, setImageInputKey] = useState(0);
   const [message, setMessage] = useState("");
   const [action, setAction] = useState("");
