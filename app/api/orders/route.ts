@@ -45,12 +45,11 @@ export async function POST(r:Request){
     if(shippingError||!shipping)return NextResponse.json({error:"روش ارسال انتخاب‌شده معتبر نیست. روش دیگری انتخاب کنید."},{status:400});
     const ids:string[]=Array.from(new Set<string>(normalizedItems.map((x:any)=>String(x.product_id||""))));
     if(ids.some((id:string)=>!id))return NextResponse.json({error:"محصول نامعتبر است."},{status:400});
-    const [{data:ps,error:pe},{data:sizeRows,error:se},{data:settings,error:settingsError}]=await Promise.all([
+    const [{data:ps,error:pe},{data:settings,error:settingsError}]=await Promise.all([
       s.from("products").select("id,stock,discount_percent").in("id",ids),
-      s.from("product_sizes").select("product_id,size_ml,is_active").in("product_id",ids),
       s.from("store_settings").select("base_price_per_ml").limit(1).maybeSingle()
     ]);
-    if(pe||se||settingsError||!ps||ps.length!==ids.length)return NextResponse.json({error:"برخی محصولات یا تنظیمات قیمت در دسترس نیستند."},{status:400});
+    if(pe||settingsError||!ps||ps.length!==ids.length)return NextResponse.json({error:"برخی محصولات یا تنظیمات قیمت در دسترس نیستند."},{status:400});
     const basePrice=Number(settings?.base_price_per_ml);
     if(!Number.isFinite(basePrice)||basePrice<=0)return NextResponse.json({error:"قیمت پایه فروشگاه هنوز توسط مدیریت تنظیم نشده است."},{status:503});
     const discountFactor:Record<number,number>={10:0,20:0,30:0.2,40:0.3,50:0.5,100:1};
@@ -64,8 +63,6 @@ export async function POST(r:Request){
       if(!Object.prototype.hasOwnProperty.call(discountFactor,requestedMl))throw new Error("size");
       if(pricingType==="full"&&requestedMl!==100)throw new Error("size");
       if(pricingType==="ml"&&requestedMl===100)throw new Error("size");
-      const availableSize=(sizeRows||[]).find((z:any)=>z.product_id===p.id&&Number(z.size_ml)===requestedMl&&z.is_active!==false);
-      if(!availableSize)throw new Error("size_disabled");
       if(Number(p.stock)<requestedMl*q)throw new Error(pricingType==="full"?"stock":"size_stock");
       const productDiscount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
       const effectiveDiscount=Math.round(productDiscount*discountFactor[requestedMl]*100)/100;
