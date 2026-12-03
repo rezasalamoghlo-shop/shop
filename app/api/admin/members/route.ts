@@ -3,9 +3,28 @@ import {createClient} from "@supabase/supabase-js";
 import {isAdmin} from "@/lib/admin-auth";
 const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
 const validId=(id:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-export async function GET(){
+export async function GET(r:Request){
  if(!await isAdmin())return NextResponse.json({error:"Unauthorized"},{status:401});
- try{const s=db();const [{data:profiles,error:pe},{data:authData,error:ae}]=await Promise.all([s.from("profiles").select("id,full_name,email,member_since,created_at,discount_percent,discount_active").order("member_since",{ascending:false}),s.auth.admin.listUsers({page:1,perPage:1000})]);if(pe||ae)throw pe||ae;const users=authData.users||[];const members=(profiles||[]).map((p:any)=>{const u=users.find((x:any)=>x.id===p.id);return{id:p.id,full_name:p.full_name||u?.user_metadata?.full_name||"",phone:u?.phone||"",email:([p.email,u?.email].find((value:any)=>value&&!String(value).endsWith("@login.galaxy.invalid"))||""),member_since:p.member_since||p.created_at||u?.created_at||null,discount_percent:Number(p.discount_percent||0),discount_active:Boolean(p.discount_active)}});return NextResponse.json({members})}catch{return NextResponse.json({error:"دریافت اعضای باشگاه انجام نشد."},{status:500})}
+ try{
+  const s=db(),memberId=new URL(r.url).searchParams.get("member_id");
+  if(memberId){
+   if(!validId(memberId))return NextResponse.json({error:"شناسه عضو معتبر نیست."},{status:400});
+   const [{data:authResult,error:authError},{data:profile,error:profileError},{data:orders,error:ordersError}]=await Promise.all([
+    s.auth.admin.getUserById(memberId),
+    s.from("profiles").select("id,full_name,email,member_since,created_at,discount_percent,discount_active").eq("id",memberId).maybeSingle(),
+    s.from("orders").select("id,order_number,total_price,status,payment_status,created_at,shipping_method_name,estimated_delivery,order_items(quantity,price,size_ml,pricing_type,products(name))").eq("user_id",memberId).order("created_at",{ascending:false}).limit(30)
+   ]);
+   if(authError||profileError||ordersError)return NextResponse.json({error:"اطلاعات حساب یا سوابق سفارش دریافت نشد."},{status:500});
+   if(!authResult?.user||!profile)return NextResponse.json({error:"عضو پیدا نشد."},{status:404});
+   const u=authResult.user;
+   return NextResponse.json({member:{id:u.id,full_name:profile.full_name||u.user_metadata?.full_name||"",phone:u.phone||"",email:profile.email||(!String(u.email||"").endsWith("@login.galaxy.invalid")?u.email:"")||"",created_at:profile.member_since||profile.created_at||u.created_at,last_sign_in_at:u.last_sign_in_at||null,email_confirmed:Boolean(u.email_confirmed_at),phone_confirmed:Boolean(u.phone_confirmed_at),banned_until:u.banned_until||null,discount_percent:Number(profile.discount_percent||0),discount_active:Boolean(profile.discount_active)},orders:orders||[]});
+  }
+  const [{data:profiles,error:pe},{data:authData,error:ae}]=await Promise.all([s.from("profiles").select("id,full_name,email,member_since,created_at,discount_percent,discount_active").order("member_since",{ascending:false}),s.auth.admin.listUsers({page:1,perPage:1000})]);
+  if(pe||ae)throw pe||ae;
+  const users=authData.users||[];
+  const members=(profiles||[]).map((p:any)=>{const u=users.find((x:any)=>x.id===p.id);return{id:p.id,full_name:p.full_name||u?.user_metadata?.full_name||"",phone:u?.phone||"",email:([p.email,u?.email].find((value:any)=>value&&!String(value).endsWith("@login.galaxy.invalid"))||""),member_since:p.member_since||p.created_at||u?.created_at||null,discount_percent:Number(p.discount_percent||0),discount_active:Boolean(p.discount_active),last_sign_in_at:u?.last_sign_in_at||null,banned:Boolean(u?.banned_until&&new Date(u.banned_until).getTime()>Date.now())}});
+  return NextResponse.json({members});
+ }catch{return NextResponse.json({error:"دریافت اعضای باشگاه انجام نشد."},{status:500})}
 }
 export async function PATCH(r:Request){
  if(!await isAdmin())return NextResponse.json({error:"Unauthorized"},{status:401});
