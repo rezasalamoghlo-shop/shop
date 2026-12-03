@@ -47,13 +47,7 @@ export default function SignatureFragrance() {
   }, []);
 
   return (
-    <section className={styles.section} aria-labelledby="signature-fragrance-title">
-      <div className={styles.heading}>
-        <span>THE DAILY SIGNATURE · GALAXY PERFUMERY</span>
-        <h2 id="signature-fragrance-title">رایحه امضای امروز شما</h2>
-        <p>هر روز، یک انتخاب از میان عطرهای فعال و قابل‌عرضه فروشگاه</p>
-      </div>
-
+    <section id="signature-fragrance" className={styles.section} aria-label="پیشنهاد عطر روز">
       {loading ? (
         <div className={styles.loading} role="status">در حال انتخاب رایحه امروز...</div>
       ) : recommendation?.available && recommendation.product ? (
