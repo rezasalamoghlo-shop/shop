@@ -46,7 +46,7 @@ export default function SpecialPerfume({embedded=false}:{embedded?:boolean}){
   if(phone.length<10||phone.length>13){setError("شماره تماس را به‌درستی وارد کنید.");return}
   if(!form.details.trim()&&!form.requested_name.trim()){setError("نام عطر موردنظر یا توضیحات درخواست را وارد کنید.");return}
   setBusy(true);setError("");
-  const preferences={product_type:form.product_type,requested_name:form.requested_name.trim(),budget:form.budget.trim()||null,request_details:form.details.trim()};
+  const preferences={product_type:form.product_type,requested_name:form.requested_name.trim(),budget:form.budget.trim()||null};
   try{
    const response=await fetch("/api/special-order/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
     visitor_id:visitor||getVisitorId(),message:"ثبت درخواست عطر ویژه",special_action:"create",
