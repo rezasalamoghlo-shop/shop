@@ -4,14 +4,15 @@ const canonicalHost="www.perfume-galaxy.ir";
 const apexHost="perfume-galaxy.ir";
 const legacyHosts=new Set(["shop-gamma-wheat.vercel.app"]);
 const googleVerificationFile="/google69888fc2c4db9c97.html";
+const enamadVerificationFile="/52738848.txt";
 
 export function middleware(request:NextRequest){
   const host=(request.headers.get("host")||"").split(":")[0].toLowerCase();
   const pathname=request.nextUrl.pathname;
 
-  // Preserve the Google Search Console HTML verification endpoint.
+  // Preserve Google Search Console and current Enamad file verification endpoints.
   if(host===apexHost){
-    if(pathname===googleVerificationFile)return NextResponse.next();
+    if(pathname===googleVerificationFile||pathname===enamadVerificationFile)return NextResponse.next();
 
     const destination=new URL(request.nextUrl.pathname+request.nextUrl.search,"https://"+canonicalHost);
     return NextResponse.redirect(destination,308);
