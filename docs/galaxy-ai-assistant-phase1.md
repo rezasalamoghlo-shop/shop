@@ -27,7 +27,7 @@ Phase 1 adds a server-side foundation for the future fragrance advisor. It does 
 }
 \`\`\`
 
-Only user and assistant messages are accepted. The last message must be from the user. Conversation history is not persisted by this endpoint.
+Only user and assistant messages are accepted. The last message must be from the user. Conversation history is not persisted by this endpoint. Messages and the public product catalog are transmitted to Vercel AI Gateway and the selected model provider to generate a response. Gateway/provider processing and retention are governed by their applicable terms and settings; review those before public launch.
 
 ## Live product data
 

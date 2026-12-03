@@ -48,8 +48,7 @@ function isSameOrigin(request: Request) {
 // Best-effort per-instance protection. Production traffic should also be
 // protected by the Vercel Firewall because serverless instances do not share memory.
 function allowRequest(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = request.headers.get("x-real-ip")?.trim() || forwarded || "unknown";
+  const ip = request.headers.get("x-real-ip")?.trim() || "unknown";
   const key = createHash("sha256").update(ip).digest("hex");
   const now = Date.now();
   const current = rateWindow.get(key);
@@ -121,7 +120,7 @@ async function loadPublicCatalog() {
   ] = await Promise.all([
     supabase
       .from("products")
-      .select("id,name,description,stock,image_url,discount_percent,full_size_ml")
+      .select("id,name,description,stock,discount_percent")
       .order("created_at", { ascending: false }),
     supabase.from("store_settings").select("base_price_per_ml").limit(1).maybeSingle(),
     supabase.from("categories").select("id,name").eq("is_active", true),
@@ -195,6 +194,11 @@ const DEVELOPER_INSTRUCTIONS = [
 ].join("\n");
 
 export async function POST(request: Request) {
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return jsonError("نوع محتوای درخواست باید JSON باشد.", 415);
+  }
+
   if (!isSameOrigin(request)) {
     return jsonError("درخواست از مبدأ مجاز ارسال نشده است.", 403);
   }
