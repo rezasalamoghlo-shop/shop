@@ -1177,3 +1177,9 @@ a.support-option:hover{transform:translateY(-2px);background:#ffffff0c;border-co
 .galaxy-content>.catalog .product-flip-return:hover{background:#39214e;border-color:#f0cf7e}
 @media(max-width:700px){.galaxy-content>.catalog .product-flip-inner{transition-duration:.55s}.galaxy-content>.catalog .product-flip-description{font-size:12px;max-height:290px}}
 @media(prefers-reduced-motion:reduce){.galaxy-content>.catalog .product-flip-inner{transition-duration:.01ms}}
+
+/* Consistent visible button boundaries and clear focus for touch and keyboard users. */
+.galaxy-content button,.special-perfume button,.store-categories-page button{border:1px solid #8e6ab0;border-radius:10px}
+.galaxy-content button:focus-visible,.special-perfume button:focus-visible,.store-categories-page button:focus-visible{outline:2px solid #f0cf7e;outline-offset:3px}
+.galaxy-content .product-flip-return{border-color:#d5b67a}
+.galaxy-content .product-flip-card button{touch-action:manipulation}
