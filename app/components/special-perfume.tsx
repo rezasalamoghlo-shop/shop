@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 
 type Message={id?:string;role:"user"|"assistant";content:string};
 const visitorKey="galaxy_visitor_id";
