@@ -947,7 +947,7 @@ async function updateOrder(id: string, status: string) {
         {(data.special_orders || []).length ? (
           data.special_orders.map((order: any) => {
             const statusLabels: Record<string,string> = { pending: "در انتظار بررسی", in_progress: "گفتگو با کارشناس", completed: "نهایی‌شده", cancelled: "لغوشده" };
-            const labels: Record<string,string> = { product_type:"نوع محصول", gender:"جنسیت", target:"برای چه کسی", occasion:"مناسبت", gift_occasion:"مناسبت هدیه", time:"زمان استفاده", season:"فصل", longevity:"ماندگاری", sillage:"پخش بو", scent:"رایحه", birth_month:"ماه تولد", budget:"بودجه" };
+            const labels: Record<string,string> = { product_type:"نوع محصول", requested_name:"نام عطر درخواستی", gender:"جنسیت", target:"برای چه کسی", occasion:"مناسبت", gift_occasion:"مناسبت هدیه", time:"زمان استفاده", season:"فصل", longevity:"ماندگاری", sillage:"پخش بو", scent:"رایحه", birth_month:"ماه تولد", budget:"بودجه" };
             const prefs = Object.entries(order.preferences || {}).filter(([key]) => !["first_name","last_name","phone"].includes(key)).map(([key,value]) => {
               const shown = value == null ? "بدون محدودیت" : Array.isArray(value) ? value.join("، ") : typeof value === "object" ? JSON.stringify(value) : String(value);
               return (labels[key] || key) + ": " + shown;
