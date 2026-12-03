@@ -66,7 +66,7 @@ export default function SignatureFragrance() {
             <span className={styles.date}>{recommendation.dateLabel}</span>
           </div>
           <div className={styles.details}>
-            <span className={styles.kicker}>TODAY'S FRAGRANCE</span>
+            <span className={styles.kicker}>پیشنهاد رایحه امروز</span>
             <h3>{recommendation.product.name}</h3>
             {recommendation.personality ? (
               <p className={styles.personality}>{recommendation.personality}</p>
