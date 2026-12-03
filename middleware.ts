@@ -4,18 +4,14 @@ const canonicalHost="www.perfume-galaxy.ir";
 const apexHost="perfume-galaxy.ir";
 const legacyHosts=new Set(["shop-gamma-wheat.vercel.app"]);
 const googleVerificationFile="/google69888fc2c4db9c97.html";
-const enamadVerificationFile="/44514605.txt";
 
 export function middleware(request:NextRequest){
   const host=(request.headers.get("host")||"").split(":")[0].toLowerCase();
   const pathname=request.nextUrl.pathname;
 
-  // Serve the apex homepage directly so Enamad can read its verification meta tag.
-  // Keep the canonical www URL for indexing; redirect all other apex paths as before.
+  // Preserve the Google Search Console HTML verification endpoint.
   if(host===apexHost){
-    if(pathname==="/"||pathname===enamadVerificationFile||pathname===googleVerificationFile){
-      return NextResponse.next();
-    }
+    if(pathname===googleVerificationFile)return NextResponse.next();
 
     const destination=new URL(request.nextUrl.pathname+request.nextUrl.search,"https://"+canonicalHost);
     return NextResponse.redirect(destination,308);
