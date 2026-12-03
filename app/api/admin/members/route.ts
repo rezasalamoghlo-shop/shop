@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {isAdmin} from "@/lib/admin-auth";
+import {recordSecurityEvent} from "@/lib/security-monitor";
 const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
 const validId=(id:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 export async function GET(r:Request){
@@ -9,6 +10,7 @@ export async function GET(r:Request){
   const s=db(),memberId=new URL(r.url).searchParams.get("member_id");
   if(memberId){
    if(!validId(memberId))return NextResponse.json({error:"شناسه عضو معتبر نیست."},{status:400});
+   recordSecurityEvent(r,"admin_member_details_viewed","info");
    const [{data:authResult,error:authError},{data:profile,error:profileError},{data:orders,error:ordersError}]=await Promise.all([
     s.auth.admin.getUserById(memberId),
     s.from("profiles").select("id,full_name,email,member_since,created_at,discount_percent,discount_active").eq("id",memberId).maybeSingle(),
