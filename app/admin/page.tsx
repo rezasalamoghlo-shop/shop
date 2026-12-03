@@ -806,7 +806,7 @@ async function updateOrder(id: string, status: string) {
             </div>
             <b>۳۰ سفارش اخیر</b>
             {memberDetails[member.id].orders.length?memberDetails[member.id].orders.map((order:any)=><div className="member-order-line" key={order.id}><span>#{order.order_number||order.id.slice(0,8)} · {new Date(order.created_at).toLocaleDateString("fa-IR")}</span><span>{faPrice(order.total_price)} تومان · {order.status}</span></div>):<small>برای این حساب سفارشی ثبت نشده است.</small>}
-          </div></div>}) : <div className="empty">عضوی با این مشخصات پیدا نشد.</div>}
+          </div>}</div>}) : <div className="empty">عضوی با این مشخصات پیدا نشد.</div>}
         </div>
 
         <div className="panel">
