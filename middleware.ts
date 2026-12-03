@@ -10,9 +10,15 @@ export function middleware(request:NextRequest){
   const host=(request.headers.get("host")||"").split(":")[0].toLowerCase();
   const pathname=request.nextUrl.pathname;
 
-  // Serve verification files directly on the apex domain.
+  // Keep verification endpoints reachable directly on the apex domain.
   if(host===apexHost){
     if(pathname===enamadVerificationFile||pathname===googleVerificationFile){
+      return NextResponse.next();
+    }
+
+    // Enamad checks the apex homepage title. Serve that page directly during
+    // temporary title verification instead of returning a cross-host redirect.
+    if(pathname==="/"){
       return NextResponse.next();
     }
 
