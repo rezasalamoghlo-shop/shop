@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 
 type Message={id?:string;role:"user"|"assistant";content:string};
 const visitorKey="galaxy_visitor_id";
@@ -39,7 +39,7 @@ export default function SpecialPerfume({embedded=false}:{embedded?:boolean}){
 
  useEffect(()=>{if(!visitor)return;void syncConversation();const interval=window.setInterval(()=>void syncConversation(),6000);return()=>window.clearInterval(interval)},[visitor,syncConversation]);
 
- async function submitRequest(event:React.FormEvent<HTMLFormElement>){
+ async function submitRequest(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(busy)return;
   const phone=digits(form.phone);
