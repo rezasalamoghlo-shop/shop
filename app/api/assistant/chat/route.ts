@@ -20,7 +20,7 @@ type RateEntry = { count: number; resetAt: number };
 type CatalogSize = { size_ml: number; available_quantity: number; list_price: number | null; discount_percent: number; final_price: number | null };
 type CatalogProduct = {
   id: string; name: string; description: string; fragrance_profile: unknown;
-  image_url: string | null; categories: string[]; stock_total_ml: number; available_sizes: CatalogSize[];
+  fragrance_facts: Record<string, string>; image_url: string | null; categories: string[]; stock_total_ml: number; available_sizes: CatalogSize[];
 };
 type AssistantPayload = { reply: string; recommended_product_ids: string[] };
 
