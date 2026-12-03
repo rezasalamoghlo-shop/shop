@@ -1,18 +1,34 @@
 import {NextRequest,NextResponse} from "next/server";
 
 const canonicalHost="www.perfume-galaxy.ir";
+const apexHost="perfume-galaxy.ir";
 const legacyHosts=new Set(["shop-gamma-wheat.vercel.app"]);
-const verificationFile="/google69888fc2c4db9c97.html";
+const googleVerificationFile="/google69888fc2c4db9c97.html";
+const enamadVerificationFile="/44514605.txt";
 
 export function middleware(request:NextRequest){
   const host=(request.headers.get("host")||"").split(":")[0].toLowerCase();
-  if(!legacyHosts.has(host))return NextResponse.next();
+  const pathname=request.nextUrl.pathname;
+
+  // Serve verification files directly on the apex domain.
+  if(host===apexHost){
+    if(pathname===enamadVerificationFile||pathname===googleVerificationFile){
+      return NextResponse.next();
+    }
+
+    const destination=new URL(request.nextUrl.pathname+request.nextUrl.search,"https://"+canonicalHost);
+    return NextResponse.redirect(destination,308);
+  }
 
   // Keep the legacy Search Console HTML verification endpoint reachable.
-  if(request.nextUrl.pathname===verificationFile)return NextResponse.next();
+  if(legacyHosts.has(host)){
+    if(pathname===googleVerificationFile)return NextResponse.next();
 
-  const destination=new URL(request.nextUrl.pathname+request.nextUrl.search,"https://"+canonicalHost);
-  return NextResponse.redirect(destination,308);
+    const destination=new URL(request.nextUrl.pathname+request.nextUrl.search,"https://"+canonicalHost);
+    return NextResponse.redirect(destination,308);
+  }
+
+  return NextResponse.next();
 }
 
 export const config={
