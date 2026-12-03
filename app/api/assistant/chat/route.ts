@@ -78,6 +78,29 @@ function formatPrice(value: number | null) {
   return value === null ? null : new Intl.NumberFormat("fa-IR").format(value) + " تومان";
 }
 
+function extractFragranceFacts(description: string) {
+  const facts: Record<string, string> = {};
+  const lines = description.split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+    const separator = Math.max(line.indexOf(":"), line.indexOf("："));
+    if (separator < 0) continue;
+    const label = line.slice(0, separator).replace(/[\s‌]+/g, " ").trim();
+    const value = line.slice(separator + 1).trim();
+    if (!value) continue;
+    if (label.includes("طبع")) facts.temperament = value;
+    else if (label.includes("گروه بویایی")) facts.fragrance_family = value;
+    else if (label.includes("جنسیت")) facts.gender = value;
+    else if (label.includes("فصل")) facts.season = value;
+    else if (label.includes("ماندگاری")) facts.longevity = value;
+    else if (label.includes("پراکندگی") || label.includes("پخش بو")) facts.projection = value;
+    else if (label.includes("رایحه اولیه") || label.includes("رایحه ابتدایی")) facts.top_notes = value;
+    else if (label.includes("رایحه میانی")) facts.middle_notes = value;
+    else if (label.includes("رایحه پایه") || label.includes("رایحه پایانی")) facts.base_notes = value;
+  }
+  return facts;
+}
+
 async function loadPublicCatalog(): Promise<CatalogProduct[]> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -131,6 +154,7 @@ async function loadPublicCatalog(): Promise<CatalogProduct[]> {
       name: String(product.name ?? "").slice(0, 160),
       description: String(product.description ?? "").slice(0, 1_800),
       fragrance_profile: product.fragrance_profile && typeof product.fragrance_profile === "object" ? product.fragrance_profile : {},
+      fragrance_facts: extractFragranceFacts(String(product.description ?? "")),
       image_url: typeof product.image_url === "string" && /^https:\/\//i.test(product.image_url) ? product.image_url : null,
       categories: categoriesByProduct.get(String(product.id)) ?? [],
       stock_total_ml: stockMl,
@@ -142,8 +166,8 @@ async function loadPublicCatalog(): Promise<CatalogProduct[]> {
 const DEVELOPER_INSTRUCTIONS = [
   "تو مشاور تخصصی انتخاب عطر فروشگاه «عطر کهکشان» هستی. همیشه فارسی روان، دقیق و خوش‌ساخت پاسخ بده.",
   "ابتدا نیاز مشتری را از متن گفتگو استخراج کن: طبع گرم/خنک/معتدل، تلخ/شیرین/ترش/ملایم، گروه بویایی، جنسیت یا اسپرت، فصل، موقعیت استفاده، ماندگاری، پخش بو و بودجه.",
-  "فقط از اطلاعات کاتالوگ همین درخواست استفاده کن. توضیحات محصول و پروفایل بویایی منبع حقیقت هستند. هیچ نت، طبع، گروه بویایی، جنسیت، فصل، ماندگاری یا پخش بویی را که در اطلاعات محصول نیامده حدس نزن.",
-  "برای انتخاب، ابتدا ویژگی‌های صریح موردنظر مشتری را با توضیحات و پروفایل هر محصول تطبیق بده. تناقض مهم را پنهان نکن. محصولی را صرفاً به دلیل نام یا شهرتش پیشنهاد نده.",
+  "فقط از اطلاعات کاتالوگ همین درخواست استفاده کن. ویژگی‌های استخراج‌شده از برچسب‌های توضیحات محصول و پروفایل بویایی منبع حقیقت هستند؛ در صورت تعارض، اطلاعات صریح ثبت‌شده را ملاک قرار بده. هیچ نت، طبع، گروه بویایی، جنسیت، فصل، ماندگاری یا پخش بویی را که در اطلاعات محصول نیامده حدس نزن.",
+  "برای انتخاب، ابتدا fragrance_facts ساختاریافته هر محصول را با ویژگی‌های صریح موردنظر مشتری تطبیق بده و سپس برای جزئیات تکمیلی توضیحات و پروفایل را بررسی کن. تناقض مهم را پنهان نکن. محصولی را صرفاً به دلیل نام یا شهرتش پیشنهاد نده.",
   "اگر مشتری چند ویژگی متضاد یا اطلاعات ناکافی دارد، به‌جای حدس زدن یک سؤال روشن و کوتاه بپرس و recommended_product_ids را خالی بگذار.",
   "حداکثر سه محصول پیشنهاد بده و فقط شناسه‌هایی را برگردان که دقیقاً در کاتالوگ همین درخواست وجود دارند و حداقل یک حجم قابل عرضه دارند.",
   "محصولات با موجودی صفر یا حجم ناموجود را پیشنهاد نده. اگر قیمت یک حجم null است، قیمت اعلام نکن. فقط حجم‌ها و قیمت‌هایی معتبرند که در کاتالوگ آمده‌اند.",
