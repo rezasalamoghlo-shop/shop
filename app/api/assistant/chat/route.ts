@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { recordSecurityEvent } from "@/lib/security-monitor";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -206,16 +207,16 @@ function parseAssistantPayload(content: unknown): AssistantPayload {
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return jsonError("نوع محتوای درخواست باید JSON باشد.", 415);
-  if (!isSameOrigin(request)) return jsonError("درخواست از مبدأ مجاز ارسال نشده است.", 403);
-  if (!allowRequest(request)) return jsonError("تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.", 429);
+  if (!isSameOrigin(request)) { recordSecurityEvent(request, "assistant_origin_rejected", "warning"); return jsonError("درخواست از مبدأ مجاز ارسال نشده است.", 403); }
+  if (!allowRequest(request)) { recordSecurityEvent(request, "assistant_rate_limit_exceeded", "warning"); return jsonError("تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.", 429); }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_BODY_BYTES) return jsonError("حجم درخواست بیش از حد مجاز است.", 413);
+  if (contentLength > MAX_BODY_BYTES) { recordSecurityEvent(request, "assistant_payload_too_large", "warning", { content_length: contentLength }); return jsonError("حجم درخواست بیش از حد مجاز است.", 413); }
 
   let body: unknown;
   try {
     const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return jsonError("حجم درخواست بیش از حد مجاز است.", 413);
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) { recordSecurityEvent(request, "assistant_payload_too_large", "warning"); return jsonError("حجم درخواست بیش از حد مجاز است.", 413); }
     body = JSON.parse(rawBody);
   } catch {
     return jsonError("ساختار درخواست معتبر نیست.", 400);
