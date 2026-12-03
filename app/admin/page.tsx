@@ -797,16 +797,28 @@ async function updateOrder(id: string, status: string) {
             <button className="outline" disabled={Boolean(action)} onClick={()=>void changeMemberPassword(member.id,member.full_name||member.phone)}>{action==="member-password-"+member.id?"در حال تغییر رمز...":"تغییر رمز"}</button>
             <button className="special-delete member-delete-button" disabled={Boolean(action)} onClick={()=>void memberAction(member.id,"delete")}>{action==="member-delete-"+member.id?"در حال حذف...":"حذف عضو"}</button>
           </div>
-          {memberDetails[member.id]&&<div className="member-account-detail">
-            <div className="member-account-summary">
-              <span>وضعیت حساب: <b>{memberDetails[member.id].member.banned_until&&new Date(memberDetails[member.id].member.banned_until).getTime()>Date.now()?"محدودشده":"فعال"}</b></span>
-              <span>تأیید تلفن: <b>{memberDetails[member.id].member.phone_confirmed?"تأییدشده":"تأییدنشده"}</b></span>
-              <span>آخرین ورود: <b>{memberDetails[member.id].member.last_sign_in_at?new Date(memberDetails[member.id].member.last_sign_in_at).toLocaleString("fa-IR"):"ثبت نشده"}</b></span>
-              <span>ایمیل: <b>{memberDetails[member.id].member.email||"ثبت نشده"}</b></span>
+          {memberDetails[member.id] ? (
+            <div className="member-account-detail">
+              <div className="member-account-summary">
+                <span>وضعیت حساب: <b>{memberDetails[member.id].member.banned_until && new Date(memberDetails[member.id].member.banned_until).getTime() > Date.now() ? "محدودشده" : "فعال"}</b></span>
+                <span>تأیید تلفن: <b>{memberDetails[member.id].member.phone_confirmed ? "تأییدشده" : "تأییدنشده"}</b></span>
+                <span>آخرین ورود: <b>{memberDetails[member.id].member.last_sign_in_at ? new Date(memberDetails[member.id].member.last_sign_in_at).toLocaleString("fa-IR") : "ثبت نشده"}</b></span>
+                <span>ایمیل: <b>{memberDetails[member.id].member.email || "ثبت نشده"}</b></span>
+              </div>
+              <b>۳۰ سفارش اخیر</b>
+              {memberDetails[member.id].orders.length ? (
+                memberDetails[member.id].orders.map((order: any) => (
+                  <div className="member-order-line" key={order.id}>
+                    <span>#{order.order_number || order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString("fa-IR")}</span>
+                    <span>{faPrice(order.total_price)} تومان · {order.status}</span>
+                  </div>
+                ))
+              ) : (
+                <small>برای این حساب سفارشی ثبت نشده است.</small>
+              )}
             </div>
-            <b>۳۰ سفارش اخیر</b>
-            {memberDetails[member.id].orders.length?memberDetails[member.id].orders.map((order:any)=><div className="member-order-line" key={order.id}><span>#{order.order_number||order.id.slice(0,8)} · {new Date(order.created_at).toLocaleDateString("fa-IR")}</span><span>{faPrice(order.total_price)} تومان · {order.status}</span></div>):<small>برای این حساب سفارشی ثبت نشده است.</small>}
-          </div>}</div>}) : <div className="empty">عضوی با این مشخصات پیدا نشد.</div>}
+          ) : null}
+        </div>}) : <div className="empty">عضوی با این مشخصات پیدا نشد.</div>}
         </div>
 
         <div className="panel">
