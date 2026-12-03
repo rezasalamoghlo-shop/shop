@@ -8,7 +8,7 @@ const siteTitle="عطر کهکشان | خرید عطر و ادکلن";
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
 export const metadata:Metadata={
-  title:"44514605",
+  title:siteTitle,
   description:siteDescription,
   applicationName:siteName,
   keywords:["عطر کهکشان","GALAXY Perfume","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
