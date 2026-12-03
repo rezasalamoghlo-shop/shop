@@ -790,7 +790,7 @@ async function updateOrder(id: string, status: string) {
             <button className="gold" disabled={clubDiscountBusy||Boolean(action)} onClick={()=>void saveGlobalClubDiscount()}>{clubDiscountBusy?"در حال ذخیره...":clubCampaign?"به‌روزرسانی تخفیف سراسری":"فعال‌سازی برای همه اعضا"}</button>
             {clubCampaign ? <div className="club-campaign-status"><b>تخفیف فعال: {Number(clubCampaign.discount_percent).toLocaleString("fa-IR")}٪</b><span>شروع: {new Date(clubCampaign.starts_at).toLocaleString("fa-IR")}</span><span>پایان: {new Date(clubCampaign.ends_at).toLocaleString("fa-IR")}</span><button className="special-delete" disabled={clubDiscountBusy||Boolean(action)} onClick={()=>void deleteGlobalClubDiscount()}>غیرفعال‌سازی و حذف تخفیف</button></div> : <div className="club-campaign-empty">در حال حاضر تخفیف سراسری فعالی وجود ندارد.</div>}
           </div>
-          {members.filter((member:any)=>(String(member.full_name||"")+" "+String(member.phone||"")).toLowerCase().includes(memberSearch.trim().toLowerCase())).length ? members.filter((member:any)=>(String(member.full_name||"")+" "+String(member.phone||"")).toLowerCase().includes(memberSearch.trim().toLowerCase())).map((member:any)=><div className="member-admin-group" key={member.id}><div className="admin-row member-admin-row">
+          {members.filter((member:any)=>(String(member.full_name||"")+" "+String(member.phone||"")).toLowerCase().includes(memberSearch.trim().toLowerCase())).length ? members.filter((member:any)=>(String(member.full_name||"")+" "+String(member.phone||"")).toLowerCase().includes(memberSearch.trim().toLowerCase())).map((member:any) => (<div className="member-admin-group" key={member.id}><div className="admin-row member-admin-row">
             <label className="member-select"><input aria-label={"انتخاب "+(member.full_name||member.phone)} type="checkbox" checked={selectedMemberIds.includes(member.id)} onChange={e=>setSelectedMemberIds(current=>e.target.checked?Array.from(new Set([...current,member.id])):current.filter(id=>id!==member.id))}/></label>
             <div className="member-admin-details"><b>{member.full_name||"عضو باشگاه"}</b><small dir="ltr">{member.phone||"شماره تماس ثبت نشده"}</small><small>تاریخ عضویت: {member.member_since?new Date(member.member_since).toLocaleDateString("fa-IR"):"ثبت نشده"}</small></div>
             <button className="outline" disabled={Boolean(action)||memberDetailsBusy===member.id} onClick={()=>void toggleMemberDetails(member.id)}>{memberDetailsBusy===member.id?"در حال دریافت...":memberDetails[member.id]?"بستن جزئیات":"جزئیات حساب"}</button>
@@ -818,7 +818,7 @@ async function updateOrder(id: string, status: string) {
               )}
             </div>
           ) : null}
-        </div>}) : <div className="empty">عضوی با این مشخصات پیدا نشد.</div>}
+        ) ) : <div className="empty">عضوی با این مشخصات پیدا نشد.</div>}
         </div>
 
         <div className="panel">
