@@ -87,7 +87,7 @@ export async function POST(request:Request){try{
   const s=db();
   const {data:activeOrder}=await s.from("special_orders").select("id").eq("visitor_id",visitorId).in("status",["pending","in_progress"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(activeOrder)return NextResponse.json({error:"درخواست عطر ویژه شما هنوز در حال بررسی است. تا تعیین تکلیف آن نمی‌توانید درخواست جدیدی ثبت کنید."},{status:409});
-  const {data:order,error}=await s.from("special_orders").insert({visitor_id:visitorId,first_name:firstName,last_name:lastName,phone,preferences:prefs,notes:"ثبت‌شده از مشاور هوشمند عطر ویژه",status:"pending"}).select("id").single();
+  const {data:order,error}=await s.from("special_orders").insert({visitor_id:visitorId,first_name:firstName,last_name:lastName,phone,preferences:prefs,notes:String(b.request_details||prefs.request_details||"ثبت‌شده از فرم درخواست عطر ویژه").trim().slice(0,2000),status:"pending"}).select("id").single();
   if(error||!order)throw new Error("special_order_create_failed");
   return NextResponse.json({order_id:order.id,reply:"",done:true,special_order_created:true,preferences:{...prefs,first_name:firstName,last_name:lastName,phone}});
  }
