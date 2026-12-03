@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { FormEvent, KeyboardEvent } from "react";
 import { useRef, useState } from "react";
 import styles from "./fragrance-advisor.module.css";
+import SpecialPerfume from "./special-perfume";
 
 type Size = {
   size_ml: number; available_quantity: number; list_price: number | null;
@@ -81,6 +82,7 @@ export default function FragranceAdvisor() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [activeMode, setActiveMode] = useState<"advisor" | "special">("advisor");
   const listRef = useRef<HTMLDivElement>(null);
 
   async function sendMessage(value: string) {
@@ -162,6 +164,11 @@ export default function FragranceAdvisor() {
         </div>
       </div>
       <div className={styles.chatPanel}>
+        <nav className={styles.modeTabs} aria-label="خدمات مشاور عطر">
+          <button type="button" className={activeMode === "advisor" ? styles.activeMode : ""} onClick={() => setActiveMode("advisor")}>مشاوره و انتخاب عطر</button>
+          <button type="button" className={activeMode === "special" ? styles.activeMode : ""} onClick={() => setActiveMode("special")}>درخواست عطر ویژه</button>
+        </nav>
+        {activeMode === "advisor" ? <>
         <header className={styles.chatHeader}>
           <div className={styles.botMark} aria-hidden="true">✦</div>
           <div><strong>مشاور رایحه کهکشان</strong><small>تحلیل سلیقه و تطبیق با محصولات فروشگاه</small></div>
@@ -197,6 +204,7 @@ export default function FragranceAdvisor() {
           <button type="submit" disabled={busy || !draft.trim()}>{busy ? "در حال بررسی…" : "ارسال پیام"}</button>
         </form>
         <small className={styles.disclaimer}>پیشنهادها بر اساس اطلاعات ثبت‌شده محصولات هستند؛ تجربه بویایی ممکن است برای هر فرد متفاوت باشد.</small>
+        </> : <div className={styles.specialMode}><SpecialPerfume embedded /></div>}
       </div>
     </section>
   );
