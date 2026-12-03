@@ -1083,94 +1083,15 @@ a.support-option:hover{transform:translateY(-2px);background:#ffffff0c;border-co
 }
 
 
-/* Product description: flip the existing product card instead of opening a modal. */
-.galaxy-content>.catalog .product-flip-card{
-  perspective:1100px;
-  overflow:visible;
-  transform-style:preserve-3d;
-  background:transparent;
-  border:0;
-  box-shadow:none;
-  transition:transform .28s ease;
-}
-.galaxy-content>.catalog .product-flip-card:hover{
-  transform:translateY(-4px);
-  border-color:transparent;
-}
-.galaxy-content>.catalog .product-flip-inner{
-  position:relative;
-  display:grid;
-  height:100%;
-  min-height:100%;
-  transform-style:preserve-3d;
-  transition:transform .72s cubic-bezier(.2,.72,.18,1);
-}
-.galaxy-content>.catalog .product-flip-card.is-flipped .product-flip-inner{
-  transform:rotateY(180deg);
-}
-.galaxy-content>.catalog .product-flip-face{
-  grid-area:1/1;
-  min-width:0;
-  min-height:100%;
-  overflow:hidden;
-  border:1px solid #2d2738;
-  border-radius:18px;
-  background:linear-gradient(155deg,#171020,#0d0a14 75%);
-  backface-visibility:hidden;
-  -webkit-backface-visibility:hidden;
-}
-.galaxy-content>.catalog .product-flip-front{
-  display:flex;
-  flex-direction:column;
-  transform:rotateY(0deg);
-}
-.galaxy-content>.catalog .product-flip-back{
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  padding:clamp(18px,2.2vw,25px);
-  transform:rotateY(180deg);
-  background:radial-gradient(ellipse at 90% 0,#6d3c8d55,transparent 50%),linear-gradient(145deg,#171020,#0b0812);
-  border-color:#c6a0ef88;
-}
-.galaxy-content>.catalog .product-flip-back h3{
-  min-height:0;
-  margin:18px 0 12px;
-  color:#f0cf7e;
-  font-size:clamp(18px,2vw,23px);
-}
-.galaxy-content>.catalog .product-flip-description{
-  flex:1;
-  min-height:120px;
-  max-height:310px;
-  overflow:auto;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  color:#eee5f7;
-  font-size:14px;
-  line-height:2.15;
-  scrollbar-color:#8a3fe0 #171020;
-}
-.galaxy-content>.catalog .product-flip-return{
-  align-self:flex-start;
-  margin-top:18px;
-  padding:9px 13px;
-  border:1px solid #d5b67a88;
-  border-radius:11px;
-  background:#21172d;
-  color:#f7e5bb;
-  font:inherit;
-  font-size:12px;
-  cursor:pointer;
-}
-.galaxy-content>.catalog .product-flip-return:hover{
-  background:#39214e;
-  border-color:#f0cf7e;
-}
-@media(max-width:650px){
-  .galaxy-content>.catalog .product-flip-inner{transition-duration:.58s}
-  .galaxy-content>.catalog .product-flip-description{font-size:13px;max-height:260px}
-}
-@media(prefers-reduced-motion:reduce){
-  .galaxy-content>.catalog .product-flip-inner{transition-duration:.01ms}
-}
+/* Accessible product-description dialog */
+.galaxy-content>.catalog .product-card{display:flex;flex-direction:column;min-width:0}
+.galaxy-description-backdrop{position:fixed;inset:0;z-index:140;background:#05030bd9;backdrop-filter:blur(9px);display:grid;place-items:center;padding:18px}
+.galaxy-description-modal{position:relative;width:min(620px,100%);max-height:min(82vh,760px);overflow:auto;padding:clamp(22px,4vw,36px);border:1px solid #9c75c6aa;border-radius:22px;background:radial-gradient(ellipse at 90% 0,#6d3c8d55,transparent 50%),linear-gradient(145deg,#191124,#0b0812 78%);box-shadow:0 28px 90px #000b;color:#f8f2ff;outline:none}
+.galaxy-description-modal:focus-visible{outline:2px solid #f0cf7e;outline-offset:4px}
+.galaxy-description-close{position:sticky;top:0;float:left;width:38px;height:38px;border:1px solid #5b456c;border-radius:50%;background:#21172d;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.galaxy-description-modal .description-kicker{display:block;color:#c5a0ef;font:600 11px "Cormorant Garamond";letter-spacing:2px;margin:6px 0 14px}
+.galaxy-description-modal h2{margin:0 42px 18px 0;color:#f0cf7e;font-size:clamp(20px,3vw,27px);line-height:1.7}
+.galaxy-description-content{white-space:pre-wrap;overflow-wrap:anywhere;color:#eee5f7;font-size:14px;line-height:2.2}
+.galaxy-description-done{margin-top:24px;min-width:130px}
+@media(max-width:560px){.galaxy-description-backdrop{padding:10px}.galaxy-description-modal{max-height:88vh;border-radius:18px;padding:22px 18px}.galaxy-description-content{font-size:13px;line-height:2}}
+@media(prefers-reduced-motion:reduce){.galaxy-description-backdrop{backdrop-filter:none}}
