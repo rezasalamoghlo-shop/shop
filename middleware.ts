@@ -10,9 +10,10 @@ export function middleware(request:NextRequest){
   const host=(request.headers.get("host")||"").split(":")[0].toLowerCase();
   const pathname=request.nextUrl.pathname;
 
-  // Serve verification files directly on the apex domain.
+  // Serve the apex homepage directly so Enamad can read its verification meta tag.
+  // Keep the canonical www URL for indexing; redirect all other apex paths as before.
   if(host===apexHost){
-    if(pathname===enamadVerificationFile||pathname===googleVerificationFile){
+    if(pathname==="/"||pathname===enamadVerificationFile||pathname===googleVerificationFile){
       return NextResponse.next();
     }
 
