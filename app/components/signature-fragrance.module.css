@@ -7,8 +7,8 @@
   border: 1px solid rgba(212, 171, 255, .2);
   border-radius: 30px;
   background:
-    radial-gradient(ellipse at 12% 10%, rgba(138, 63, 224, .2), transparent 42%),
-    linear-gradient(135deg, rgba(20, 10, 36, .96), rgba(9, 6, 20, .98));
+    linear-gradient(180deg, rgba(9, 6, 20, .68), rgba(9, 6, 20, .94)),
+    url("https://ilkmxaiwczdwuvutkajq.supabase.co/storage/v1/object/public/galaxy-assets/bg-signature.webp") center / cover no-repeat;
   box-shadow: 0 24px 80px rgba(0, 0, 0, .24), inset 0 1px rgba(255,255,255,.05);
   color: #f6efff;
 }
