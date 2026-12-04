@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
-type Prefs={product_type?:string;gender?:string;target?:string;occasion?:string;gift_occasion?:string;time?:string;season?:string;longevity?:string;sillage?:string;scent?:string[];birth_month?:string;budget?:number|null;first_name?:string;last_name?:string;phone?:string;_deferred?:string[];_skipped?:string[];_active_followup?:string};
+type Prefs={product_type?:string;gender?:string;target?:string;occasion?:string;gift_occasion?:string;time?:string;season?:string;longevity?:string;sillage?:string;scent?:string[];birth_month?:string;budget?:number|null;first_name?:string;last_name?:string;phone?:string;request_details?:string;_deferred?:string[];_skipped?:string[];_active_followup?:string};
 const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 const scentMap:[string,string[]][]=[["شیرین",["شیرین","وانیلی","کاراملی","میوه‌ای"]],["تند",["تند","ادویه‌ای","فلفلی"]],["خنک",["خنک","تازه","fresh"]],["ملایم",["ملایم","نرم","لطیف"]],["گرم",["گرم","عنبر","کهربا"]],["تلخ",["تلخ","bitter"]],["چوبی",["چوبی","wood","عود"]],["مرکباتی",["مرکبات","مرکباتی","citrus"]],["دریایی",["دریایی","آبی","aquatic","marine"]],["شرقی",["شرقی","oriental"]],["گلدار",["گل","گلدار","رز","یاس"]],["پودری",["پودری","پودر"]]];
 const normalize=(s:string)=>s.toLowerCase().replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ۀة]/g,"ه").replace(/[ًٌٍَُِّْ]/g,"").replace(/[\u200c\u200f]/g," ").replace(/[،؛]/g,",").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[؟?!]+/g," ").replace(/\s+/g," ").trim();
@@ -87,7 +87,7 @@ export async function POST(request:Request){try{
   const s=db();
   const {data:activeOrder}=await s.from("special_orders").select("id").eq("visitor_id",visitorId).in("status",["pending","in_progress"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(activeOrder)return NextResponse.json({error:"درخواست عطر ویژه شما هنوز در حال بررسی است. تا تعیین تکلیف آن نمی‌توانید درخواست جدیدی ثبت کنید."},{status:409});
-  const {data:order,error}=await s.from("special_orders").insert({visitor_id:visitorId,first_name:firstName,last_name:lastName,phone,preferences:prefs,notes:"ثبت‌شده از مشاور هوشمند عطر ویژه",status:"pending"}).select("id").single();
+  const {data:order,error}=await s.from("special_orders").insert({visitor_id:visitorId,first_name:firstName,last_name:lastName,phone,preferences:prefs,notes:String(b.request_details||prefs.request_details||"ثبت‌شده از فرم درخواست عطر ویژه").trim().slice(0,2000),status:"pending"}).select("id").single();
   if(error||!order)throw new Error("special_order_create_failed");
   return NextResponse.json({order_id:order.id,reply:"",done:true,special_order_created:true,preferences:{...prefs,first_name:firstName,last_name:lastName,phone}});
  }

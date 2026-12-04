@@ -1,11 +1,14 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
+import {checkLocalRateLimit,recordSecurityEvent} from "@/lib/security-monitor";
 
 const digits=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,"");
 const localPhone=(value:string)=>{let d=digits(value);if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("98")&&d.length===12)d="0"+d.slice(2);else if(d.length===10&&d.startsWith("9"))d="0"+d;return d};
 const loginEmail=(phone:string)=>"member-"+digits(phone)+"@login.galaxy.invalid";
 
 export async function POST(request:Request){
+  const limit=checkLocalRateLimit(request,"customer-login",12,15*60_000);
+  if(!limit.allowed)return NextResponse.json({error:"تعداد تلاش‌های ورود بیش از حد مجاز است. کمی بعد دوباره تلاش کنید."},{status:429});
   try{
     const body=await request.json();
     const phone=localPhone(String(body.phone||""));
@@ -20,7 +23,7 @@ export async function POST(request:Request){
     const {data:list,error:listError}=await admin.auth.admin.listUsers({page:1,perPage:1000});
     if(listError)return NextResponse.json({error:"بررسی حساب کاربری ممکن نشد. دوباره تلاش کنید."},{status:500});
     const user=list.users.find((u:any)=>localPhone(String(u.phone||""))===phone||u.email===loginEmail(phone));
-    if(!user)return NextResponse.json({error:"شماره تماس یا رمز عبور صحیح نیست."},{status:401});
+    if(!user){recordSecurityEvent(request,"customer_login_failed","info");return NextResponse.json({error:"شماره تماس یا رمز عبور صحیح نیست."},{status:401});}
 
     // Use the exact phone identifier stored for this account first.
     const storedPhone=String(user.phone||"");
@@ -42,6 +45,7 @@ export async function POST(request:Request){
       const attempt=await auth.auth.signInWithPassword({email,password});
       if(!attempt.error&&attempt.data.session)return NextResponse.json({ok:true,session:attempt.data.session});
     }
+    recordSecurityEvent(request,"customer_login_failed","info");
     return NextResponse.json({error:"شماره تماس یا رمز عبور صحیح نیست. رمز را بررسی و دوباره تلاش کنید."},{status:401});
   }catch{
     return NextResponse.json({error:"ارتباط با سامانه ورود برقرار نشد. دوباره تلاش کنید."},{status:500});

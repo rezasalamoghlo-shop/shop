@@ -1,14 +1,23 @@
 import {NextResponse} from "next/server";
+import {checkLocalRateLimit,recordSecurityEvent} from "@/lib/security-monitor";
 import {createClient} from "@supabase/supabase-js";
 const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
 const normalizeDigits=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,"");
 const orderSummary=(o:any)=>({id:o.id,order_number:o.order_number,total_price:o.total_price,subtotal_price:o.subtotal_price,discount_percent:o.discount_percent||0,discount_amount:o.discount_amount||0,shipping_cost:o.shipping_cost||0,estimated_delivery:o.estimated_delivery||null,public_token:o.public_token});
 export async function POST(r:Request){
+  const origin=r.headers.get("origin");
+  if(origin){try{if(new URL(origin).origin!==new URL(r.url).origin){recordSecurityEvent(r,"order_origin_rejected","warning");return NextResponse.json({error:"درخواست از مبدأ مجاز ارسال نشده است."},{status:403});}}catch{recordSecurityEvent(r,"order_origin_invalid","warning");return NextResponse.json({error:"مبدأ درخواست معتبر نیست."},{status:403});}}
+  const limit=checkLocalRateLimit(r,"order-create",12,60_000);
+  if(!limit.allowed)return NextResponse.json({error:"تعداد درخواست‌های ثبت سفارش بیش از حد مجاز است. کمی بعد دوباره تلاش کنید."},{status:429});
+  const contentLength=Number(r.headers.get("content-length")||0);
+  if(contentLength>32_000){recordSecurityEvent(r,"order_payload_too_large","warning",{content_length:contentLength});return NextResponse.json({error:"حجم اطلاعات سفارش بیش از حد مجاز است."},{status:413});}
   try{
-    const b=await r.json();
+    const raw=await r.text();
+    if(new TextEncoder().encode(raw).byteLength>32_000){recordSecurityEvent(r,"order_payload_too_large","warning");return NextResponse.json({error:"حجم اطلاعات سفارش بیش از حد مجاز است."},{status:413});}
+    const b=JSON.parse(raw);
     const required=["customer_full_name","phone","province","city","address","postal_code","payer_full_name","payment_tracking_code","shipping_method_id"];
-    if(required.some(k=>!String(b[k]??"").trim())||!Array.isArray(b.items)||!b.items.length)return NextResponse.json({error:"اطلاعات سفارش کامل نیست."},{status:400});
-    if(b.items.length>50)return NextResponse.json({error:"تعداد اقلام سفارش بیش از حد مجاز است."},{status:400});
+    if(required.some(k=>!String(b[k]??"").trim())||!Array.isArray(b.items)||!b.items.length){recordSecurityEvent(r,"order_validation_rejected","info");return NextResponse.json({error:"اطلاعات سفارش کامل نیست."},{status:400});}
+    if(b.items.length>50){recordSecurityEvent(r,"order_item_limit_exceeded","warning",{item_count:b.items.length});return NextResponse.json({error:"تعداد اقلام سفارش بیش از حد مجاز است."},{status:400});}
     const phoneDigits=normalizeDigits(String(b.phone||""));
     if(!/^09\d{9}$/.test(phoneDigits))return NextResponse.json({error:"شماره تماس باید ۱۱ رقم و با ۰۹ شروع شود."},{status:400});
     const checkoutSessionId=String(b.checkout_session_id||"");

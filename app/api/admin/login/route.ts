@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkLocalRateLimit, recordSecurityEvent } from "@/lib/security-monitor";
 import {
   adminToken,
   hasAdminAuthConfiguration,
@@ -8,6 +9,8 @@ import {
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const limit = checkLocalRateLimit(request, "admin-login", 6, 15 * 60_000);
+  if (!limit.allowed) return NextResponse.json({ error: "تلاش‌های ورود بیش از حد مجاز است. کمی بعد دوباره تلاش کنید." }, { status: 429, headers: { "Cache-Control": "no-store" } });
   let body: unknown;
 
   try {
@@ -41,6 +44,7 @@ export async function POST(request: Request) {
   }
 
   if (!validCredentials(username, password)) {
+    recordSecurityEvent(request, "admin_login_failed", "warning");
     return NextResponse.json(
       { error: "نام کاربری یا رمز عبور نادرست است." },
       { status: 401, headers: { "Cache-Control": "no-store" } }
