@@ -26,7 +26,7 @@ export default function StoreCategories({embedded=false,categories=[],products=[
       {categories.map((category,index)=><a className="store-category-card" href={"/store/"+encodeURIComponent(category.slug)} key={category.id}>
         <span className="store-category-number">{String(index+1).padStart(2,"0")}</span><span className="store-category-star" aria-hidden="true">✦</span>
         <h3>{category.name}</h3><p>{category.description||"مجموعه‌ای از رایحه‌های منتخب عطر کهکشان"}</p>
-        <div className="store-category-bottom"><small>{counts.get(category.id)||counts.get(category.slug)||0} محصول</small><b>مشاهده محصولات <span aria-hidden="true">←</span></b></div>
+        <div className="store-category-bottom"><small>{counts.get(category.id)||counts.get(category.slug)||0} محصول</small><b>مشاهده محصولات</b></div>
       </a>)}
     </nav>}
   </section>;
