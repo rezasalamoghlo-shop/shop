@@ -229,7 +229,7 @@ export async function GET() {
       ].filter(Boolean),
       occasion,
     }, {
-      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" },
+      headers: { "Cache-Control": cacheControl },
     });
   } catch {
     return NextResponse.json({ error: "پیشنهاد روزانه در حال حاضر در دسترس نیست." }, {
