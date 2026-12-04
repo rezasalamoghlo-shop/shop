@@ -15,6 +15,7 @@ export const metadata:Metadata={
   metadataBase:new URL(siteUrl),
   alternates:{canonical:"/"},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true}},
+  other:{enamad:"52738848"},
   icons:{
     icon:[{url:"/favicon.png",type:"image/png",sizes:"96x96"}],
     shortcut:"/favicon.png",
@@ -61,5 +62,5 @@ const structuredData={
 };
 
 export default function RootLayout({children}:{children:React.ReactNode}){
-  return <html lang="fa" dir="rtl"><head><meta name="enamad" content="52738848"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData)}}/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/></head><body>{children}<LiveAdminStats/></body></html>;
+  return <html lang="fa" dir="rtl"><head><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData)}}/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/></head><body>{children}<LiveAdminStats/></body></html>;
 }
