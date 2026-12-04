@@ -90,10 +90,10 @@ function secondsUntilTehranMidnight(date: Date) {
 
 async function chooseDailyProduct(candidates: any[], dateKey: string) {
   const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
-  if (!candidates.length) return null;
+  if (!candidates.length) return { status: "no_candidates" as const };
   if (!token) {
     console.warn("[daily-signature] AI Gateway authentication is unavailable; using catalog fallback.");
-    return null;
+    return { status: "missing_auth" as const };
   }
   try {
     const response = await fetch(GATEWAY_URL, {
@@ -127,22 +127,23 @@ async function chooseDailyProduct(candidates: any[], dateKey: string) {
     });
     if (!response.ok) {
       console.warn("[daily-signature] AI Gateway request failed:", response.status);
-      return null;
+      return { status: ("gateway_http_" + response.status) as string };
     }
     const payload = await response.json();
     const raw = payload?.choices?.[0]?.message?.content;
     const text = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((part: any) => part?.text || "").join("") : "";
     const parsed = JSON.parse(text);
     const selected = candidates.find((product: any) => product.id === String(parsed.product_id || ""));
-    if (!selected) return null;
+    if (!selected) return { status: "invalid_model_output" as const };
     return {
+      status: "ai" as const,
       selected,
       introduction: typeof parsed.introduction === "string" ? parsed.introduction.trim().slice(0, 280) : "",
       occasion: typeof parsed.occasion === "string" ? parsed.occasion.trim().slice(0, 180) : "",
     };
   } catch (error) {
     console.warn("[daily-signature] AI selection failed:", error instanceof Error ? error.name : "unknown");
-    return null;
+    return { status: "request_error" as const };
   }
 }
 
@@ -211,17 +212,17 @@ export async function GET() {
     const dateKey = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
     const aiPick = await chooseDailyProduct(eligible, dateKey);
-    const selected = aiPick?.selected ?? eligible[((dayNumber % eligible.length) + eligible.length) % eligible.length];
+    const selected = aiPick?.status === "ai" ? aiPick.selected : eligible[((dayNumber % eligible.length) + eligible.length) % eligible.length];
     const facts = extractFacts(selected.description);
     const cacheControl = `public, s-maxage=${secondsUntilTehranMidnight(now)}, stale-while-revalidate=300`;
-    const personality = aiPick?.introduction || [facts.temperament, facts.fragranceFamily].filter(Boolean).join(" · ");
-    const occasion = aiPick?.occasion || suggestOccasion(facts);
+    const personality = aiPick?.status === "ai" ? aiPick.introduction : [facts.temperament, facts.fragranceFamily].filter(Boolean).join(" · ");
+    const occasion = aiPick?.status === "ai" && aiPick.occasion ? aiPick.occasion : suggestOccasion(facts);
 
     return NextResponse.json({
       available: true,
       dateKey,
       dateLabel: dateLabel(now),
-      selectionSource: aiPick ? "ai" : "catalog_fallback",
+      selectionSource: aiPick?.status === "ai" ? "ai" : "catalog_fallback_" + (aiPick?.status ?? "unknown"),
       product: {
         id: selected.id,
         name: selected.name,
