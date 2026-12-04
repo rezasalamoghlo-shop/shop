@@ -90,7 +90,11 @@ function secondsUntilTehranMidnight(date: Date) {
 
 async function chooseDailyProduct(candidates: any[], dateKey: string) {
   const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
-  if (!token || !candidates.length) return null;
+  if (!candidates.length) return null;
+  if (!token) {
+    console.warn("[daily-signature] AI Gateway authentication is unavailable; using catalog fallback.");
+    return null;
+  }
   try {
     const response = await fetch(GATEWAY_URL, {
       method: "POST",
@@ -121,7 +125,10 @@ async function chooseDailyProduct(candidates: any[], dateKey: string) {
         ],
       }),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.warn("[daily-signature] AI Gateway request failed:", response.status);
+      return null;
+    }
     const payload = await response.json();
     const raw = payload?.choices?.[0]?.message?.content;
     const text = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((part: any) => part?.text || "").join("") : "";
@@ -133,7 +140,8 @@ async function chooseDailyProduct(candidates: any[], dateKey: string) {
       introduction: typeof parsed.introduction === "string" ? parsed.introduction.trim().slice(0, 280) : "",
       occasion: typeof parsed.occasion === "string" ? parsed.occasion.trim().slice(0, 180) : "",
     };
-  } catch {
+  } catch (error) {
+    console.warn("[daily-signature] AI selection failed:", error instanceof Error ? error.name : "unknown");
     return null;
   }
 }
