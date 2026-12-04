@@ -154,7 +154,7 @@ export default function FragranceAdvisor() {
   return (
     <section id="fragrance-advisor" className={styles.section} dir="rtl">
       <div className={styles.intro}>
-        <span>GALAXY FRAGRANCE INTELLIGENCE</span>
+        <span>مشاور هوشمند عطر کهکشان</span>
         <h2>مشاور هوشمند عطر کهکشان</h2>
         <p>سلیقه‌تان را توصیف کنید؛ محصولات موجود را با ویژگی‌های ثبت‌شده، قیمت و حجم قابل عرضه بررسی می‌کنیم.</p>
         <div className={styles.trustLine}>
