@@ -33,7 +33,7 @@ export default function SignatureFragrance() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/signature-fragrance", { cache: "no-store", signal: controller.signal })
+    fetch("/api/signature-fragrance", { cache: "force-cache", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("DAILY_RECOMMENDATION_UNAVAILABLE");
         return response.json();
@@ -106,7 +106,7 @@ export default function SignatureFragrance() {
               ))}</div>
             </div>
 
-            <a className={styles.link} href={recommendation.product.link}>مشاهده عطر در فروشگاه <span aria-hidden="true">←</span></a>
+            <a className={styles.link} href={recommendation.product.link}>مشاهده عطر در فروشگاه</a>
           </div>
         </article>
       ) : (
