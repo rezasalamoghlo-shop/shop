@@ -127,7 +127,7 @@ async function chooseDailyProduct(candidates: any[], dateKey: string) {
     });
     if (!response.ok) {
       console.warn("[daily-signature] AI Gateway request failed:", response.status);
-      return { status: ("gateway_http_" + response.status) as string };
+      return { status: "gateway_http_error" as const };
     }
     const payload = await response.json();
     const raw = payload?.choices?.[0]?.message?.content;
