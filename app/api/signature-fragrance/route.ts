@@ -213,6 +213,7 @@ export async function GET() {
       available: true,
       dateKey,
       dateLabel: dateLabel(now),
+      selectionSource: aiPick ? "ai" : "catalog_fallback",
       product: {
         id: selected.id,
         name: selected.name,
