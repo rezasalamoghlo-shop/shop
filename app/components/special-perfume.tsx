@@ -1,50 +1,119 @@
 "use client";
-import{useCallback,useEffect,useState}from"react";
-import{createSupabaseBrowserClient}from"@/lib/supabase-browser";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
+
 type Message={id?:string;role:"user"|"assistant";content:string};
-type Prefs=Record<string,unknown>;
-const vid=()=>{let x=localStorage.getItem("galaxy_visitor_id");if(!x){x=crypto.randomUUID();localStorage.setItem("galaxy_visitor_id",x)}return x};
-const cartKey="galaxy_cart";
-export default function SpecialPerfume(){
- const[messages,setMessages]=useState<Message[]>([]),[text,setText]=useState(""),[orderId,setOrderId]=useState(""),[busy,setBusy]=useState(false),[done,setDone]=useState(false),[needsSpecial,setNeedsSpecial]=useState(false),[showForm,setShowForm]=useState(false),[preferences,setPreferences]=useState<Prefs>({}),[form,setForm]=useState({first_name:"",last_name:"",phone:""}),[visitor,setVisitor]=useState(""),[locked,setLocked]=useState(false),[status,setStatus]=useState("none"),[adminStarted,setAdminStarted]=useState(false);
- const[liveChannel,setLiveChannel]=useState<any>(null);
- useEffect(()=>{try{setVisitor(vid());const saved=localStorage.getItem("galaxy_bot_order_id"),m=localStorage.getItem("galaxy_bot_messages"),p=localStorage.getItem("galaxy_bot_preferences");if(saved)setOrderId(saved);if(m)setMessages(JSON.parse(m));if(p)setPreferences(JSON.parse(p))}catch{}},[]);
- useEffect(()=>{if(done&&!locked){localStorage.removeItem("galaxy_bot_order_id");localStorage.removeItem("galaxy_bot_messages");localStorage.removeItem("galaxy_bot_preferences");return}if(orderId)localStorage.setItem("galaxy_bot_order_id",orderId);localStorage.setItem("galaxy_bot_messages",JSON.stringify(messages));localStorage.setItem("galaxy_bot_preferences",JSON.stringify(preferences))},[orderId,messages,preferences,done,locked]);
+const visitorKey="galaxy_visitor_id";
+function getVisitorId(){let id=localStorage.getItem(visitorKey);if(!id){id=crypto.randomUUID();localStorage.setItem(visitorKey,id)}return id}
+const digits=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g,"");
+
+export default function SpecialPerfume({embedded=false}:{embedded?:boolean}){
+ const[visitor,setVisitor]=useState("");
+ const[status,setStatus]=useState("none");
+ const[orderId,setOrderId]=useState("");
+ const[messages,setMessages]=useState<Message[]>([]);
+ const[busy,setBusy]=useState(false);
+ const[error,setError]=useState("");
+ const[notice,setNotice]=useState("");
+ const[form,setForm]=useState({first_name:"",last_name:"",phone:"",product_type:"عطر",requested_name:"",budget:"",details:""});
+ const[draft,setDraft]=useState("");
+
+ useEffect(()=>{try{setVisitor(getVisitorId())}catch{}},[]);
+
  const syncConversation=useCallback(async()=>{
   if(!visitor)return;
   try{
-   const r=await fetch("/api/special-order/conversation?visitor_id="+encodeURIComponent(visitor),{cache:"no-store"});
-   if(!r.ok)return;
-   const d=await r.json();
-   setLocked(Boolean(d.active));setStatus(String(d.status||"none"));setAdminStarted(d.status==="in_progress");
-   if(d.order_id){setOrderId(d.order_id);localStorage.setItem("galaxy_bot_order_id",d.order_id)}
-   if(d.active)setMessages((d.messages||[]).map((m:any)=>({id:m.id,role:m.role==="user"?"user":"assistant",content:m.content})));else if(["completed","cancelled"].includes(String(d.status||""))){setMessages([]);setLocked(false);setAdminStarted(false);setStatus(String(d.status));}
-   const seen=new Set(JSON.parse(localStorage.getItem("galaxy_cart_addition_ids")||"[]") as string[]);
-   let cart:any[]=[];try{const saved=JSON.parse(localStorage.getItem(cartKey)||"[]");if(Array.isArray(saved))cart=saved}catch{}
-   let changed=false;
-   for(const event of (d.cart_additions||[])){
-    if(!event?.id||seen.has(event.id)||!event.cartItem)continue;
-    const item=event.cartItem,existing=cart.findIndex((x:any)=>x.id===item.id&&x.size_ml===item.size_ml&&x.pricing_type===item.pricing_type);
-    if(existing>=0)cart=cart.map((x:any,i:number)=>i===existing?{...x,quantity:Math.min(Number(x.stock)||999,Number(x.quantity||0)+1)}:x);
-    else cart.push(item);
-    seen.add(event.id);changed=true;
-   }
-   localStorage.setItem("galaxy_cart_addition_ids",JSON.stringify([...seen]));
-   if(changed){localStorage.setItem(cartKey,JSON.stringify(cart));window.dispatchEvent(new Event("galaxy-cart-updated"))}
-    if(["completed","cancelled"].includes(String(d.status||""))&&d.order_id){await fetch("/api/special-order/conversation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor_id:visitor,order_id:d.order_id,action:"acknowledge_terminal"})})}
+   const response=await fetch("/api/special-order/conversation?visitor_id="+encodeURIComponent(visitor),{cache:"no-store"});
+   if(!response.ok)return;
+   const data=await response.json();
+   const nextStatus=String(data.status||"none");
+   setStatus(nextStatus);
+   setOrderId(String(data.order_id||""));
+   if(nextStatus==="in_progress")setMessages((data.messages||[]).map((message:any)=>({id:message.id,role:message.role==="user"?"user":"assistant",content:String(message.content||"")})));
+   else setMessages([]);
+   if(nextStatus==="completed")setNotice("درخواست شما به پایان رسیده است. برای ثبت درخواست تازه می‌توانید فرم را دوباره تکمیل کنید.");
+   else if(nextStatus==="cancelled")setNotice("درخواست قبلی بسته شده است. در صورت تمایل، درخواست تازه‌ای ثبت کنید.");
+   else if(nextStatus==="pending")setNotice("درخواست شما ثبت شده و در صف بررسی کارشناس است. پس از تأیید و شروع گفتگو، همین‌جا امکان چت فعال می‌شود.");
+   else setNotice("");
   }catch{}
  },[visitor]);
- useEffect(()=>{if(!visitor)return;void syncConversation();const t=window.setInterval(()=>void syncConversation(),4000);return()=>window.clearInterval(t)},[visitor,syncConversation]);
- useEffect(()=>{const supabase=createSupabaseBrowserClient();const channel=supabase.channel("galaxy-chat-refresh").on("broadcast",{event:"refresh"},()=>void syncConversation()).subscribe();setLiveChannel(channel);return()=>{setLiveChannel(null);void supabase.removeChannel(channel)}},[syncConversation]);
- async function send(value=text.trim(),specialAction="",formData=form){
-  if(!value||busy||locked)return;
-  setText("");if(specialAction!=="create")setMessages(x=>[...x,{role:"user",content:value}]);setBusy(true);
-  try{const r=await fetch("/api/special-order/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:orderId,message:value,visitor_id:visitor||vid(),preferences,special_action:specialAction,special_confirm:needsSpecial,...(specialAction?formData:{})})});const d=await r.json();if(!r.ok)throw new Error(d?.error);setOrderId(d.order_id||orderId);setPreferences(d.preferences||preferences);if(d.reply&&!d.special_order_created)setMessages(x=>[...x,{role:"assistant",content:d.reply}]);setDone(Boolean(d.done));setNeedsSpecial(Boolean(d.needs_special_confirmation));if(d.needs_special_form)setShowForm(true);if(d.special_order_created){setShowForm(false);setNeedsSpecial(false);setLocked(true);setStatus("pending");setAdminStarted(false);if(liveChannel)await liveChannel.send({type:"broadcast",event:"refresh",payload:{}});await syncConversation()}}
-  catch(e){setMessages(x=>[...x,{role:"assistant",content:e instanceof Error?e.message:"در پردازش پیام مشکلی پیش آمد."}])}
+
+ useEffect(()=>{if(!visitor)return;void syncConversation();const interval=window.setInterval(()=>void syncConversation(),6000);return()=>window.clearInterval(interval)},[visitor,syncConversation]);
+
+ async function submitRequest(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(busy)return;
+  const phone=digits(form.phone);
+  if(phone.length<10||phone.length>13){setError("شماره تماس را به‌درستی وارد کنید.");return}
+  if(!form.details.trim()&&!form.requested_name.trim()){setError("نام عطر موردنظر یا توضیحات درخواست را وارد کنید.");return}
+  setBusy(true);setError("");
+  const preferences={product_type:form.product_type,requested_name:form.requested_name.trim(),budget:form.budget.trim()||null};
+  try{
+   const response=await fetch("/api/special-order/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    visitor_id:visitor||getVisitorId(),message:"ثبت درخواست عطر ویژه",special_action:"create",
+    first_name:form.first_name.trim(),last_name:form.last_name.trim(),phone,
+    preferences,request_details:form.details.trim()
+   })});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data?.error||"ثبت درخواست انجام نشد.");
+   setOrderId(String(data.order_id||""));setStatus("pending");
+   setNotice("درخواست شما با موفقیت ثبت شد. پس از بررسی و شروع گفتگو توسط ادمین، چت در همین بخش فعال می‌شود.");
+   setForm({first_name:"",last_name:"",phone:"",product_type:"عطر",requested_name:"",budget:"",details:""});
+   await syncConversation();
+  }catch(cause){setError(cause instanceof Error?cause.message:"ارتباط برقرار نشد. دوباره تلاش کنید.")}
   finally{setBusy(false)}
  }
- async function sendToAdmin(){const value=text.trim();if(!value||busy||!adminStarted)return;setText("");setBusy(true);setMessages(x=>[...x,{role:"user",content:value}]);try{const r=await fetch("/api/special-order/conversation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor_id:visitor,content:value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"ارسال پیام انجام نشد.");if(liveChannel)await liveChannel.send({type:"broadcast",event:"refresh",payload:{}});await syncConversation()}catch(e){setMessages(x=>[...x,{role:"assistant",content:e instanceof Error?e.message:"ارسال پیام انجام نشد."}])}finally{setBusy(false)}}
- function newChat(){if(locked)return;localStorage.removeItem("galaxy_bot_order_id");localStorage.removeItem("galaxy_bot_messages");localStorage.removeItem("galaxy_bot_preferences");setOrderId("");setMessages([]);setPreferences({});setDone(false);setNeedsSpecial(false);setShowForm(false);setForm({first_name:"",last_name:"",phone:""});setText("");setStatus("none")}
- const inputDisabled=busy||locked&&!adminStarted;
- return <section id="special" className="special-perfume"><div className="special-copy"><span>GALAXY SPECIAL</span><h2>مشاور هوشمند عطر کهکشان</h2><p>منظورتان را از متن فارسی تشخیص می‌دهم و فقط اطلاعاتی را که واقعاً لازم است می‌پرسم.</p><div className="special-points"><span>✦ تشخیص عطر یا ادکلن و جنسیت</span><span>✦ تحلیل روز، فصل، ماندگاری و پخش بو</span><span>✦ تطبیق با محصولات و قیمت واقعی فروشگاه</span><span>✦ سفارش ویژه با بررسی کارشناس</span></div></div><div className="special-chat"><div className="chat-head"><div><span>GALAXY BOT</span><b>{locked?(adminStarted?"گفتگوی مستقیم با کارشناس":"در انتظار شروع گفتگو توسط کارشناس"):"موتور تشخیص نیت و رایحه"}</b></div><button className="new-chat" onClick={newChat} disabled={locked}>＋ گفتگوی جدید</button></div><div className="chat-body" aria-live="polite">{messages.length===0&&!locked&&<div className="bot-message">به عطر کهکشان خوش آمدید ✦<br/>اول بگویید: عطر می‌خواهید یا ادکلن؟</div>}{messages.map((m,i)=><div key={m.id||i} className={m.role==="user"?"user-message":"bot-message"}>{m.content}</div>)}{busy&&<div className={locked?"user-message typing":"bot-message typing"}>{locked?"در حال ارسال...":"در حال پاسخ‌گویی..."}</div>}{needsSpecial&&!showForm&&!locked&&<button className="special-order-cta" onClick={()=>{setShowForm(true);send("بله، سفارش ویژه ثبت کن")}} disabled={busy}>ثبت سفارش عطر ویژه</button>}{showForm&&!locked&&<div className="special-form"><b>ثبت سفارش ویژه</b><input value={form.first_name} onChange={e=>setForm({...form,first_name:e.target.value})} placeholder="نام"/><input value={form.last_name} onChange={e=>setForm({...form,last_name:e.target.value})} placeholder="نام خانوادگی"/><input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="شماره تماس" inputMode="tel"/><button onClick={()=>send("اطلاعات اولیه سفارش ویژه را ثبت می‌کنم","create",form)} disabled={busy||!form.first_name.trim()||!form.last_name.trim()||!form.phone.trim()}>{busy?"در حال ثبت...":"ثبت سفارش ویژه"}</button></div>}</div><div className="chat-input"><input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){if(locked)sendToAdmin();else send()}}} placeholder={locked?(adminStarted?"پیام خود را برای کارشناس بنویسید...":"در انتظار شروع گفتگو توسط کارشناس..."):done?"برای ادامه گفتگو پیام بدهید...":"پاسخ خود را بنویسید..."} disabled={inputDisabled}/><button onClick={()=>locked?sendToAdmin():send()} disabled={inputDisabled||!text.trim()}>{busy?"در حال ارسال...":locked?"ارسال به کارشناس":"ارسال"}</button></div></div></section>
+
+ async function sendMessage(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();const content=draft.trim();
+  if(!content||busy||status!=="in_progress")return;
+  setBusy(true);setError("");setDraft("");
+  try{
+   const response=await fetch("/api/special-order/conversation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor_id:visitor,content})});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data?.error||"ارسال پیام انجام نشد.");
+   await syncConversation();
+  }catch(cause){setDraft(content);setError(cause instanceof Error?cause.message:"ارسال پیام انجام نشد.")}
+  finally{setBusy(false)}
+ }
+
+ const canSubmit=Boolean(form.first_name.trim()&&form.last_name.trim()&&form.phone.trim()&&(form.requested_name.trim()||form.details.trim()));
+ return <section id="special" className={"special-perfume"+(embedded?" special-perfume-embedded":"")} dir="rtl">
+  <div className="special-copy">
+   <span>درخواست اختصاصی</span>
+   <h2>درخواست عطر ویژه</h2>
+   <p>اگر عطر موردنظرتان در فروشگاه موجود نیست، فرم را تکمیل کنید. درخواست ابتدا توسط ادمین بررسی می‌شود و پس از تأیید، گفتگوی مستقیم در همین بخش فعال خواهد شد.</p>
+   <div className="special-points"><span>ثبت مشخصات و عطر درخواستی</span><span>بررسی درخواست توسط ادمین</span><span>فعال‌شدن چت پس از پاسخ کارشناس</span></div>
+  </div>
+  <div className="special-chat">
+   <div className="chat-head"><div><span>عطر کهکشان</span><b>{status==="pending"?"در انتظار بررسی ادمین":status==="in_progress"?"گفتگوی مستقیم با کارشناس":"فرم درخواست عطر ویژه"}</b></div></div>
+   {status==="in_progress"?<>
+    <div className="chat-body special-direct-messages" aria-live="polite">
+     {messages.map((message,index)=><div key={message.id||index} className={message.role==="user"?"user-message":"bot-message"}>{message.content}</div>)}
+     {busy&&<div className="bot-message typing">در حال ارسال پیام…</div>}
+    </div>
+    <form className="chat-input" onSubmit={sendMessage}>
+     <input value={draft} onChange={event=>setDraft(event.target.value)} placeholder="پیام خود را برای کارشناس بنویسید…" disabled={busy}/>
+     <button type="submit" disabled={busy||!draft.trim()}>ارسال پیام</button>
+    </form>
+   </>:status==="pending"?<>
+    <div className="special-waiting" role="status"><span aria-hidden="true">◷</span><b>درخواست شما ثبت شده است</b><p>{notice||"تا زمان شروع گفتگو توسط ادمین، امکان ارسال پیام وجود ندارد."}</p><small>کد پیگیری: {orderId?orderId.slice(0,8):"در حال دریافت"}</small></div>
+   </>:<>
+    {notice&&<div className="special-status-note" role="status">{notice}</div>}
+    <form className="special-request-form" onSubmit={submitRequest}>
+     <div className="special-form-grid">
+      <label>نام<input required maxLength={60} value={form.first_name} onChange={event=>setForm({...form,first_name:event.target.value})} autoComplete="given-name" placeholder="نام"/></label>
+      <label>نام خانوادگی<input required maxLength={80} value={form.last_name} onChange={event=>setForm({...form,last_name:event.target.value})} autoComplete="family-name" placeholder="نام خانوادگی"/></label>
+      <label>شماره تماس<input required inputMode="tel" maxLength={18} value={form.phone} onChange={event=>setForm({...form,phone:event.target.value})} autoComplete="tel" placeholder="09…"/></label>
+      <label>نوع محصول<select value={form.product_type} onChange={event=>setForm({...form,product_type:event.target.value})}><option>عطر</option><option>ادکلن</option><option>فرقی ندارد</option></select></label>
+      <label className="special-form-wide">نام عطر موردنظر<input maxLength={120} value={form.requested_name} onChange={event=>setForm({...form,requested_name:event.target.value})} placeholder="نام عطر یا برند موردنظر"/></label>
+      <label className="special-form-wide">بودجه تقریبی<input maxLength={40} value={form.budget} onChange={event=>setForm({...form,budget:event.target.value})} placeholder="مثلاً تا ۲ میلیون تومان (اختیاری)"/></label>
+      <label className="special-form-wide">توضیحات درخواست<textarea rows={4} maxLength={1600} value={form.details} onChange={event=>setForm({...form,details:event.target.value})} placeholder="رایحه، ویژگی‌ها یا توضیحاتی که به بررسی درخواست کمک می‌کند…"/></label>
+     </div>
+     {error&&<p className="special-form-error" role="alert">{error}</p>}
+     <button type="submit" disabled={busy||!canSubmit}>{busy?"در حال ثبت درخواست…":"ثبت درخواست ویژه"}</button>
+    </form>
+   </>}
+   {error&&status==="in_progress"&&<p className="special-form-error" role="alert">{error}</p>}
+  </div>
+ </section>;
 }
