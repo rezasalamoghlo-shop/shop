@@ -9,7 +9,8 @@ const siteTitle=siteName;
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  let homepageTitle = siteTitle;
+  // Enamad requires this exact homepage title during verification. Keep it as a safe fallback even if the settings read fails.
+  let homepageTitle = "52738848";
   try {
     const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
