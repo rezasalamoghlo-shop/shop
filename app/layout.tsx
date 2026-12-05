@@ -3,8 +3,8 @@ import "./globals.css";
 import LiveAdminStats from "@/app/components/live-admin-stats";
 
 const siteUrl="https://perfume-galaxy.ir";
-const siteName="52738848";
-const siteTitle="عطر کهکشان | خرید عطر و ادکلن";
+const siteName="عطرکهکشان";
+const siteTitle="52738848";
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
 export const metadata:Metadata={
