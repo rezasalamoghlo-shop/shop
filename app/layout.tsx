@@ -1,6 +1,7 @@
 import type {Metadata} from "next";
 import "./globals.css";
 import LiveAdminStats from "@/app/components/live-admin-stats";
+import { createClient } from "@supabase/supabase-js";
 
 const siteUrl="https://perfume-galaxy.ir";
 const siteName="عطر کهکشان";
@@ -11,19 +12,28 @@ export async function generateMetadata(): Promise<Metadata> {
   let homepageTitle = siteTitle;
   try {
     const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (baseUrl && anonKey) {
-      const response = await fetch(`${baseUrl}/rest/v1/store_settings?select=homepage_title_override&limit=1`, {
-        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-        cache: "no-store"
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (baseUrl && serviceKey) {
+      const supabase = createClient(baseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: {
+          fetch: (input, init) => fetch(input, { ...init, cache: "no-store" })
+        }
       });
-      if (response.ok) {
-        const rows = await response.json();
-        const override = Array.isArray(rows) ? rows[0]?.homepage_title_override : null;
-        if (typeof override === "string" && override.trim()) homepageTitle = override.trim();
+      const { data, error } = await supabase
+        .from("store_settings")
+        .select("homepage_title_override")
+        .limit(1)
+        .maybeSingle();
+      if (!error && typeof data?.homepage_title_override === "string" && data.homepage_title_override.trim()) {
+        homepageTitle = data.homepage_title_override.trim();
+      } else if (error) {
+        console.error("Unable to read Enamad homepage title override:", error.message);
       }
     }
-  } catch {}
+  } catch (error) {
+    console.error("Unable to generate Enamad homepage title:", error);
+  }
   return {
   title: homepageTitle,
   description:siteDescription,
