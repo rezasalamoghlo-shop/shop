@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const structuredData=
+const structuredData={
   "@context":"https://schema.org",
   "@graph":[
     {
