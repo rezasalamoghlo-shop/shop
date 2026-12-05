@@ -7,8 +7,25 @@ const siteName="عطر کهکشان";
 const siteTitle=siteName;
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
-export const metadata:Metadata={
-  title:"52738848",
+export async function generateMetadata(): Promise<Metadata> {
+  let homepageTitle = siteTitle;
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (baseUrl && anonKey) {
+      const response = await fetch(`${baseUrl}/rest/v1/store_settings?select=homepage_title_override&limit=1`, {
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+        cache: "no-store"
+      });
+      if (response.ok) {
+        const rows = await response.json();
+        const override = Array.isArray(rows) ? rows[0]?.homepage_title_override : null;
+        if (typeof override === "string" && override.trim()) homepageTitle = override.trim();
+      }
+    }
+  } catch {}
+  return {
+  title: homepageTitle,
   description:siteDescription,
   applicationName:siteName,
   keywords:["عطر کهکشان","GALAXY Perfume","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
@@ -33,9 +50,10 @@ export const metadata:Metadata={
     title:siteTitle,
     description:"خرید عطر و ادکلن به‌صورت میلی یا بطری کامل از عطر کهکشان."
   }
-};
+  };
+}
 
-const structuredData={
+const structuredData=
   "@context":"https://schema.org",
   "@graph":[
     {
