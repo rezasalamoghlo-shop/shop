@@ -3,8 +3,8 @@ import "./globals.css";
 import LiveAdminStats from "@/app/components/live-admin-stats";
 
 const siteUrl="https://perfume-galaxy.ir";
-const siteName="عطرکهکشان";
-const siteTitle="52738848";
+const siteName="عطر کهکشان";
+const siteTitle="عطر کهکشان | فروشگاه تخصصی عطر و ادکلن";
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
 export const metadata:Metadata={
@@ -13,7 +13,7 @@ export const metadata:Metadata={
   applicationName:siteName,
   keywords:["عطر کهکشان","GALAXY Perfume","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
   metadataBase:new URL(siteUrl),
-  alternates:{canonical:"/"},
+  alternates:{canonical:"https://perfume-galaxy.ir/"},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true}},
   icons:{
     icon:[{url:"/favicon.png",type:"image/png",sizes:"96x96"}],
