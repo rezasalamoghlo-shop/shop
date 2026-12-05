@@ -43,14 +43,20 @@ Supabase Auth handles:
 
 ### 1. Install dependencies
 ```bash
-npm install @supabase/supabase-js
+npm ci
 ```
 
 ### 2. Environment variables
-Create `.env.local`:
+Copy `.env.example` to `.env.local` and set the values. The public Supabase URL
+and anon key are required during the production build; server-side API routes
+also require the service-role key. Set the admin credentials and use a random
+`ADMIN_SESSION_SECRET` with at least 32 characters.
+
+### 3. Run and validate
 ```
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+npm run dev
+npm run lint
+npm run build
 ```
 
 ---
