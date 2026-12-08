@@ -1,42 +1,16 @@
 import type {Metadata} from "next";
 import "./globals.css";
 import LiveAdminStats from "@/app/components/live-admin-stats";
-import { createClient } from "@supabase/supabase-js";
 
 const siteUrl="https://perfume-galaxy.ir";
 const siteName="عطر کهکشان";
 const siteTitle=siteName;
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
-export async function generateMetadata(): Promise<Metadata> {
-  // Enamad requires this exact homepage title during verification. Keep it as a safe fallback even if the settings read fails.
-  let homepageTitle = "52738848";
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (baseUrl && serviceKey) {
-      const supabase = createClient(baseUrl, serviceKey, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-        global: {
-          fetch: (input, init) => fetch(input, { ...init, cache: "no-store" })
-        }
-      });
-      const { data, error } = await supabase
-        .from("store_settings")
-        .select("homepage_title_override")
-        .limit(1)
-        .maybeSingle();
-      if (!error && typeof data?.homepage_title_override === "string" && data.homepage_title_override.trim()) {
-        homepageTitle = data.homepage_title_override.trim();
-      } else if (error) {
-        console.error("Unable to read Enamad homepage title override:", error.message);
-      }
-    }
-  } catch (error) {
-    console.error("Unable to generate Enamad homepage title:", error);
-  }
-  return {
-  title: homepageTitle,
+// Enamad verification: keep the exact code as static metadata so it is present
+// in the initial server-rendered HTML, without streaming or external data reads.
+export const metadata: Metadata = {
+  title: "52738848",
   description:siteDescription,
   applicationName:siteName,
   keywords:["عطر کهکشان","GALAXY Perfume","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
@@ -61,8 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title:siteTitle,
     description:"خرید عطر و ادکلن به‌صورت میلی یا بطری کامل از عطر کهکشان."
   }
-  };
-}
+};
 
 const structuredData={
   "@context":"https://schema.org",
