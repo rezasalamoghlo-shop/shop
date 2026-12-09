@@ -670,25 +670,6 @@ async function updateOrder(id: string, status: string) {
             />
           </label>
           <label>
-            عنوان موقت صفحه اصلی برای اینماد
-            <input
-              dir="auto"
-              maxLength={120}
-              value={data.settings.homepage_title_override || ""}
-              onChange={(event) =>
-                setData({
-                  ...data,
-                  settings: {
-                    ...data.settings,
-                    homepage_title_override: event.target.value,
-                  },
-                })
-              }
-              placeholder="مثلاً 52738848"
-            />
-            <small className="upload-hint">این مقدار در تگ عنوان HTML صفحه اصلی قرار می‌گیرد. پس از تأیید اینماد، فیلد را خالی کنید و تنظیمات را ذخیره کنید تا عنوان «عطر کهکشان» بازگردد.</small>
-          </label>
-          <label>
             متن معرفی
             <textarea
               value={data.settings.hero_text || ""}
