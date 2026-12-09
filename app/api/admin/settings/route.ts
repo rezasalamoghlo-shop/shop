@@ -26,8 +26,7 @@ export async function PUT(request: Request) {
     hero_text: 2000,
     card_number: 64,
     support_phone: 40,
-    address: 1000,
-    homepage_title_override: 120
+    address: 1000
   };
   for (const [field, maxLength] of Object.entries(textFields)) {
     if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
@@ -80,7 +79,7 @@ export async function PUT(request: Request) {
     .from("store_settings")
     .update({ ...update, updated_at: new Date().toISOString() })
     .eq("id", settings.id)
-    .select("id,base_price_per_ml,hero_title,hero_text,homepage_title_override")
+    .select("id,base_price_per_ml,hero_title,hero_text")
     .single();
 
   if (error) return NextResponse.json({ error: "ذخیره تنظیمات ناموفق بود." }, { status: 500 });
