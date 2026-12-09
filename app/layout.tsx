@@ -7,10 +7,8 @@ const siteName="عطر کهکشان";
 const siteTitle=siteName;
 const siteDescription="عطر کهکشان؛ فروشگاه تخصصی عطر و ادکلن با امکان خرید میلی یا بطری کامل، بررسی رایحه‌ها و دریافت مشاوره هوشمند برای انتخاب عطر مناسب.";
 
-// Enamad verification: keep the exact code as static metadata so it is present
-// in the initial server-rendered HTML, without streaming or external data reads.
 export const metadata: Metadata = {
-  title: "52738848",
+  title:siteTitle,
   description:siteDescription,
   applicationName:siteName,
   keywords:["عطر کهکشان","GALAXY Perfume","عطر","ادکلن","خرید عطر","فروشگاه عطر","خرید ادکلن","عطر اصل"],
@@ -63,5 +61,5 @@ const structuredData={
 };
 
 export default function RootLayout({children}:{children:React.ReactNode}){
-  return <html lang="fa" dir="rtl"><head><meta name="enamad" content="52738848"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData)}}/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/></head><body>{children}<LiveAdminStats/></body></html>;
+  return <html lang="fa" dir="rtl"><head><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData)}}/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/></head><body>{children}<LiveAdminStats/></body></html>;
 }
