@@ -8,7 +8,7 @@ const VOLUMES = [10, 20, 30, 40, 50, 100];
 const discountFactor: Record<number, number> = { 10: 0, 20: 0, 30: 0.2, 40: 0.3, 50: 0.5, 100: 1 };
 
 async function getStorefront() {
-  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
   const [{ data: products, error: productsError }, { data: settings, error: settingsError },
