@@ -11,7 +11,7 @@ export async function POST(r:Request){
     if(password.length<8||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/[!@#$%^&*()_+=.,?\-]/.test(password))return NextResponse.json({error:"رمز عبور باید حداقل ۸ کاراکتر و شامل حروف انگلیسی بزرگ و کوچک و یک علامت باشد."},{status:400});
     const phone=normalizePhone(phoneDigits);
     const loginEmail="member-"+phoneDigits+"@login.galaxy.invalid";
-    const s=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    const s=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)!);
     const {data:order,error:oe}=await s.from("orders").select("id,status,payment_status,phone,customer_full_name,user_id").eq("public_token",token).maybeSingle();
     if(oe||!order)return NextResponse.json({error:"سفارش پیدا نشد."},{status:404});
     if(order.payment_status!=="paid"&&order.status!=="paid")return NextResponse.json({error:"ساخت حساب فقط پس از تأیید پرداخت توسط مدیر امکان‌پذیر است."},{status:403});
