@@ -150,7 +150,7 @@ async function chooseDailyProduct(candidates: any[], dateKey: string) {
 export async function GET() {
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !anonKey) throw new Error("STORE_DATABASE_NOT_CONFIGURED");
 
     const supabase = createClient(url, anonKey, {
