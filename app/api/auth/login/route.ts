@@ -15,7 +15,7 @@ export async function POST(request:Request){
     const password=String(body.password||"");
     if(!/^09[0-9]{9}$/.test(phone)||!password)return NextResponse.json({error:"شماره تماس یا رمز عبور صحیح نیست."},{status:400});
     const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const serviceKey=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
     const publicKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if(!url||!serviceKey||!publicKey)return NextResponse.json({error:"تنظیمات ورود کامل نیست. لطفاً با پشتیبانی تماس بگیرید."},{status:500});
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
