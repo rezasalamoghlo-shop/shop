@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { isAdmin } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
-const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)!);
 const imagePath = (url: string | null) => {
   if (!url) return null;
   try { const u = new URL(url); const marker = "/storage/v1/object/public/product-images/"; const i = u.pathname.indexOf(marker); return i >= 0 ? decodeURIComponent(u.pathname.slice(i + marker.length)) : null; } catch { return null; }
