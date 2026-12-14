@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {checkLocalRateLimit,recordSecurityEvent} from "@/lib/security-monitor";
 import {createClient} from "@supabase/supabase-js";
-const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
+const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)!);
 const normalizeDigits=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,"");
 const orderSummary=(o:any)=>({id:o.id,order_number:o.order_number,total_price:o.total_price,subtotal_price:o.subtotal_price,discount_percent:o.discount_percent||0,discount_amount:o.discount_amount||0,shipping_cost:o.shipping_cost||0,estimated_delivery:o.estimated_delivery||null,public_token:o.public_token});
 export async function POST(r:Request){
